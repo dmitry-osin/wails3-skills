@@ -1,0 +1,855 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d8450f92cd0e4d003bd3b21b0782bd7b0ad7c05
+--- /dev/null
++++ b/.github/workflows/release.yml
+@@ -0,0 +1,56 @@
++name: Publish skill distributions
++on:
++  release:
++    types: [published]
++  workflow_dispatch:
++permissions:
++  contents: read
++concurrency:
++  group: skill-release-${{ github.ref }}
++  cancel-in-progress: false
++jobs:
++  package:
++    if: github.ref_type == 'tag'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 10
++    permissions:
++      contents: write
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          ref: ${{ github.sha }}
++          persist-credentials: false
++      - uses: actions/setup-python@v5
++        with:
++          python-version: '3.12'
++      - run: python -m pip install -r requirements-dev.txt
++      - run: python scripts/validate_skill.py
++      - run: python scripts/run_regressions.py
++      - name: Build validated distributions
++        env:
++          RELEASE_TAG: ${{ github.ref_name }}
++        run: python scripts/build_release.py --tag "$RELEASE_TAG"
++      - name: Attach distributions to existing release
++        env:
++          GH_TOKEN: ${{ github.token }}
++          RELEASE_TAG: ${{ github.ref_name }}
++        shell: bash
++        run: |
++          set -euo pipefail
++          existing=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
++          temp=$(mktemp -d)
++          trap 'rm -rf "$temp"' EXIT
++          missing=()
++          for name in wails3-stable-full.zip wails3-stable-skill.zip SHA256SUMS.txt; do
++            if grep -Fxq -- "$name" <<< "$existing"; then
++              gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$temp"
++              cmp -- "release-dist/$name" "$temp/$name" || { echo "Existing asset differs: $name" >&2; exit 1; }
++            else
++              missing+=("release-dist/$name")
++            fi
++          done
++          if (( ${#missing[@]} )); then
++            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "${missing[@]}"
++          else
++            echo 'All release assets already match.'
++          fi
+diff --git a/.github/workflows/validate.yml b/.github/workflows/validate.yml
+index c151985950d4452f85245d32d0f20ef0e1befe5f..cf20ce75e61dbc5891d3d5b3bddabc3beacf4d22 100644
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -14,3 +14,4 @@ jobs:
+       - run: python -m pip install -r requirements-dev.txt
+       - run: python scripts/validate_skill.py
+       - run: python -m unittest discover -s tests -v
++      - run: python scripts/build_release.py
+diff --git a/.gitignore b/.gitignore
+index a22609c178978093ec3fa11636cba0aa5e318c66..e0cbf544d1adbff5be368dfd28a8aaf0958be5ac 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -3,3 +3,5 @@ acceptance-report.txt
+ __pycache__/
+ *.pyc
+ scripts/frontend-tools/node_modules/
++
++/release-dist/
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fe7922edf0831d33bd2e5142387e200a45aeb87f..5e85d736a44cdd9ef1e31186b75e86d2e3129504 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,13 @@
+ # Changelog
+ 
++## 1.3.1 — 2026-12-06 (release distributions)
++
++- Carry forward both CI hotfixes: pin Go 1.26.11, preserve canonical LF dependency locks, capture native subprocess diagnostics.
++- Add two explicit delivery profiles: full source for maintainers and compact installable Agent Skill, with a shared allowlist and separate validation.
++- Build verified deterministic ZIPs with SHA-256 checksums; exclude generated assets, binaries, local caches, Git metadata and maintenance-only files from the compact profile.
++- Add release packaging to validation CI and a tagged-release upload workflow; verify existing assets instead of overwriting them.
++- Retain all source examples, technical references, version pins and four dependency lock files. No native application code changes.
++
+ ## 1.3.0 — 2026-12-06 (Windows Validated Release)
+ 
+ - Preserve the v1.2.4 Windows-tested foundation and all previous delivery paths; pin Wails v3.1.0 and retain exact dependency locks.
+diff --git a/README.md b/README.md
+index 64474cd2eaafe2eb7056e6149293f2e5a8caa252..79b3d79b740514d5d90e732d5f687969a47800c9 100644
+--- a/README.md
++++ b/README.md
+@@ -1,14 +1,23 @@
+ # Wails 3 Stable Developer Skill
+ 
+-Версия скилла: **1.3.0** (Windows Validated Release — проверенная основа v1.2.4). Автор: Dmitry Osin. Лицензия MIT. Базовая версия Wails: v3.1.0. Все файлы предыдущего выпуска сохранены в обновлённом дереве; изменены только необходимые компоненты.
++Версия скилла: **1.3.1** (Release Distributions — основа v1.3.0 и исправления CI). Автор: Dmitry Osin. Лицензия MIT. Базовая версия Wails: v3.1.0. Полный исходный дистрибутив сохраняет предыдущие исходники, а установочный профиль исключает инфраструктуру сопровождения и генерируемые файлы.
+ 
+ ## Установка
+ 
+-Скопируйте папку `wails3-stable` в каталог скиллов вашего агента: `.opencode/skills/wails3-stable/` для OpenCode или `.claude/skills/wails3-stable/` для Claude Code. Для проверки установленной папки используйте `python scripts/validate_skill.py --installed`; обычная валидация допускает произвольное имя рабочего каталога. Скилл сам не устанавливает Wails и не меняет проект без поручения. Инструкции на английском, ответы агент даёт на языке запроса. Для CI разместите содержимое папки в корне отдельного GitHub-репозитория; вложенные в каталог скиллов workflows GitHub не запускает автоматически.
++Скачайте `wails3-stable-skill.zip` из [GitHub Releases](https://github.com/dmitry-osin/wails3-skills/releases). Распакуйте архив **в `.agents/skills/`** — вложенная папка `wails3-stable/` уже находится в ZIP. Для OpenCode также подходит `.opencode/skills/`, для Claude Code — `.claude/skills/`, если выбранный агент поддерживает соответствующий путь. Не устанавливайте одну копию в несколько каталогов. Не требуется клонировать весь репозиторий или устанавливать зависимости для чтения инструкций агентом.
++
++Для проверки установленной папки (необязательно для загрузки агентом) из её корня:
++
++```sh
++python -m pip install -r requirements-dev.txt
++python scripts/validate_skill.py --profile skill --installed
++```
++
++Скилл не устанавливает Wails и не меняет проект без поручения. Инструкции на английском, ответы агент даёт на языке запроса. Для сопровождения скилла используйте `wails3-stable-full.zip` или исходный репозиторий. Полный профиль включает CI, тесты скилла, отчёты и Windows acceptance; не помещайте их в репозиторий приложения без необходимости. Подробнее: [профили и публикация](docs/DISTRIBUTIONS.md).
+ 
+ ## Проверки
+ 
+-Из корня скилла (Python 3.10+, для примера дополнительно Go, Node, TypeScript):
++Из корня **полного** дистрибутива (Python 3.10+, для примера дополнительно Go, Node, TypeScript):
+ 
+ ```sh
+ python -m pip install -r requirements-dev.txt
+@@ -17,19 +26,19 @@ python -m unittest discover -s tests -v
+ python scripts/verify_examples.py
+ ```
+ 
+-Для нативной проверки установите Go 1.26+ (CI: 1.26.11), CLI Wails v3.1.0, стабильный Node 22+, TypeScript 5.8.3 и платформенные зависимости по [инструкции примера](examples/desktop/README.md), используйте поставляемые реальные go.mod и go.sum из Windows-приёмки. Проверьте и зафиксируйте их; если зависимости отсутствуют или меняются, явно выполните `python scripts/verify_examples.py --bootstrap`. Затем выполните `python scripts/verify_examples.py --native` (или `--verify`). Нативная проверка не разрешает незаметно менять lock-файлы и намеренно завершится ошибкой, если go.sum отсутствует. Нативная сборка не заменяет проверку установленного приложения и IPC. Форматы `go.mod`, `go.sum` и `package-lock.json` закреплены как LF через `.gitattributes`; не запускайте изменяющий `go mod tidy` для обхода ошибки CI. При падении проверки изучите напечатанный diff и ошибки дочерних команд.
++В обоих профилях доступна отдельная проверка примера `python scripts/verify_examples.py`. Для нативной проверки установите Go 1.26+ (CI: 1.26.11), CLI Wails v3.1.0, стабильный Node 22+, TypeScript 5.8.3 и платформенные зависимости по [инструкции примера](examples/desktop/README.md), используйте поставляемые реальные go.mod и go.sum из Windows-приёмки. Проверьте и зафиксируйте их; если зависимости отсутствуют или меняются, явно выполните `python scripts/verify_examples.py --bootstrap`. Затем выполните `python scripts/verify_examples.py --native` (или `--verify`). Нативная проверка не разрешает незаметно менять lock-файлы и намеренно завершится ошибкой, если go.sum отсутствует. Нативная сборка не заменяет проверку установленного приложения и IPC. Форматы `go.mod`, `go.sum` и `package-lock.json` закреплены как LF через `.gitattributes`; не запускайте изменяющий `go mod tidy` для обхода ошибки CI. При падении проверки изучите напечатанный diff и ошибки дочерних команд.
+ 
+ ## Документы
+ 
+-[SKILL.md](SKILL.md), [справочники](references/), [статус всех 83 замечаний](docs/AUDIT_STATUS.md), [критерии приёмки](docs/ACCEPTANCE_CRITERIA.md), [результаты тестов](docs/TEST_RESULTS.md), [артефакты Windows](docs/NATIVE_ARTIFACT_EVIDENCE.md), [приёмка v1.2.3](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.3.md), [приёмка v1.2.4](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.4.md), [источники](references/sources.md), [совместимость API](docs/API_COMPATIBILITY.md), [матрица upstream](docs/UPSTREAM_TRACEABILITY.md), [безопасность](docs/SECURITY_ADVISORIES.md).
++[SKILL.md](SKILL.md), [справочники](references/), [реестр замечаний](docs/AUDIT_STATUS.md), [критерии приёмки](docs/ACCEPTANCE_CRITERIA.md), [результаты тестов](docs/TEST_RESULTS.md), [артефакты Windows](docs/NATIVE_ARTIFACT_EVIDENCE.md), [приёмка v1.2.3](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.3.md), [приёмка v1.2.4](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.4.md), [источники](references/sources.md), [совместимость API](docs/API_COMPATIBILITY.md), [матрица upstream](docs/UPSTREAM_TRACEABILITY.md), [безопасность](docs/SECURITY_ADVISORIES.md).
+ 
+-На Windows v1.2.4 пройдены все 27 автоматических этапов (код 2: Go lock-файлы не согласованы), 12 сценариев исправления runtime и базовые нативные функции, включая появление иконки трея при корректном запуске. В v1.3.0 добавлены фиксированная светлая тема, автоматическое включение трея на Windows и понятная подсказка горячей клавиши. Сборка и ручная проверка изменённого v1.3.0 ещё требуют повторного запуска на Windows. Это финальная поставка скилла на выбранном baseline, не сертификат production-ready для приложений или других ОС. Открытые критерии сохранены в реестре.
++На Windows v1.2.4 пройдены все 27 автоматических этапов (код 2: Go lock-файлы не согласованы), 12 сценариев исправления runtime и базовые нативные функции, включая появление иконки трея при корректном запуске. В v1.3.0 добавлены фиксированная светлая тема, автоматическое включение трея на Windows и понятная подсказка горячей клавиши. Владелец сообщил об успешной сборке после двух исправлений CI (Go 1.26.11 и LF для lock-файлов); полного журнала этого запуска нет. Ручная проверка изменённого v1.3.0 ещё требует повторного запуска на Windows. Это финальная поставка скилла на выбранном baseline, не сертификат production-ready для приложений или других ОС. Открытые критерии сохранены в реестре.
+ 
+ Дополнительно: [известные upstream-проблемы](docs/KNOWN_ISSUES.md), [security gate](docs/SECURITY_GATE.md), [протокол нативного smoke-теста](docs/NATIVE_SMOKE.md).
+ 
+ ## Приёмка на Windows
+ 
+-Из корня распакованного скилла в PowerShell 7+:
++Из корня распакованного **полного** дистрибутива в PowerShell 7+:
+ 
+ ```powershell
+ .\scripts\acceptance.ps1
+@@ -42,3 +51,12 @@ python scripts/verify_examples.py
+ ## Быстрый старт после установки в OpenCode
+ 
+ Откройте каталог своего приложения, попросите агента загрузить `wails3-stable` и проверить существующий проект до изменений. Например: «Используй скилл wails3-stable. Проверь версии и составь план реализации сервиса; код пока не меняй». Скилл загружает подробные справочники по необходимости. Не копируйте тестовый проект в рабочий проект поверх существующих файлов. Для Windows демо после сборки можно открывать двойным щелчком: трей включён по умолчанию. Для отключения из PowerShell перед запуском задайте `$env:WAILS_EXAMPLE_TRAY = "0"`. На остальных ОС трей остаётся opt-in. См. [пример](examples/desktop/README.md).
++
++## Сборка релизных архивов (полный профиль)
++
++```sh
++python -m pip install -r requirements-dev.txt
++python scripts/build_release.py
++```
++
++В `release-dist/` появятся `wails3-stable-full.zip`, `wails3-stable-skill.zip` и `SHA256SUMS.txt`. Обычный CI проверяет упаковку без публикации. Workflow `Publish skill distributions` автоматически прикрепляет архивы к опубликованному Release с тегом, соответствующим `versions.json`; для immutable releases используйте черновик и ручной запуск workflow по тегу до публикации. См. [подробную инструкцию](docs/DISTRIBUTIONS.md).
+diff --git a/SKILL.md b/SKILL.md
+index fb9bc3d2e6be046f5330692e46a36ddc7f92da48..5d783c48918c0338b49587e0708427b88e94fce6 100644
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -5,7 +5,7 @@ license: MIT
+ compatibility: Wails v3.1.0 baseline; Go 1.26 or newer; platform WebView dependencies; frontend toolchain as required by the project.
+ metadata:
+   author: Dmitry Osin
+-  version: "1.3.0"
++  version: "1.3.1"
+   wails-baseline: "v3.1.0"
+   reviewed-date: "2026-12-06"
+ ---
+@@ -97,6 +97,8 @@ Summarize changes, decisions, effective versions, generated artifacts, commands
+ 
+ ## 9. Route detailed work to the relevant reference
+ 
+-Read only the references needed for the task. Use [lifecycle](references/lifecycle.md), [concurrency](references/concurrency.md), [events](references/events.md), [windows](references/windows.md), [menus and tray](references/menus-tray.md), [desktop integration](references/desktop-integration.md), [assets and HTTP](references/assets-http.md), [performance](references/performance.md), [packaging and updates](references/packaging.md), [debugging and MCP](references/debugging-mcp.md), and the platform notes for [Windows](references/platforms/windows.md), [Linux](references/platforms/linux.md), [macOS](references/platforms/macos.md). For exact versions, run `python scripts/verify_versions.py --project <project> --frontend frontend` (read-only; inspect environment first). For bundled runtime use `--bundled` only after verifying the asset handler and imports. Version checks are not compatibility tests. Do not equate generated bindings with an authorization boundary; `//wails:ignore` is not access control. Use [desktop example](examples/desktop/README.md) as a starting point, not proof of native support. Read [acceptance criteria](docs/ACCEPTANCE_CRITERIA.md) and [audit status](docs/AUDIT_STATUS.md) before asserting release readiness. Never run network installs, native automation or modify a project without task authorization.
++Read only the references needed for the task. Use [lifecycle](references/lifecycle.md), [concurrency](references/concurrency.md), [events](references/events.md), [windows](references/windows.md), [menus and tray](references/menus-tray.md), [desktop integration](references/desktop-integration.md), [assets and HTTP](references/assets-http.md), [performance](references/performance.md), [packaging and updates](references/packaging.md), [debugging and MCP](references/debugging-mcp.md), and the platform notes for [Windows](references/platforms/windows.md), [Linux](references/platforms/linux.md), [macOS](references/platforms/macos.md). For exact versions, run `python <skill-root>/scripts/verify_versions.py --project <project> --frontend frontend` (read-only; inspect environment first). For bundled runtime use `--bundled` only after verifying the asset handler and imports. Version checks are not compatibility tests. Do not equate generated bindings with an authorization boundary; `//wails:ignore` is not access control. Use [desktop example](examples/desktop/README.md) as a starting point, not proof of native support. Read [acceptance criteria](docs/ACCEPTANCE_CRITERIA.md) and [audit status](docs/AUDIT_STATUS.md) before asserting release readiness. Never run network installs, native automation or modify a project without task authorization.
+ 
+ For the bundled example, dependency resolution (`--bootstrap`) and strict native verification (`--native` / `--verify`) are separate. Missing or changing Go locks fail the latter. Inspect [known upstream issues](docs/KNOWN_ISSUES.md) and [security gate](docs/SECURITY_GATE.md) before distribution. A successful dependency scanner does not clear native IPC or unresolved upstream advisory risks.
++
++The installed agent distribution retains the references, example, version inspector and example verification tools. Resolve script and example paths relative to this SKILL.md, not the application repository root. Full repository maintenance tests, release packaging, upstream inventory and Windows acceptance wrapper belong to the full distribution; see [distribution profiles](docs/DISTRIBUTIONS.md). Do not run example setup or validation in the application directory.
+diff --git a/docs/ACCEPTANCE_CRITERIA.md b/docs/ACCEPTANCE_CRITERIA.md
+index 26abc44c8fb8ebd0e279f9e59767f9e849ac3e00..731722fc5960922da8703083ac8c3bde956338e0 100644
+--- a/docs/ACCEPTANCE_CRITERIA.md
++++ b/docs/ACCEPTANCE_CRITERIA.md
+@@ -4,7 +4,7 @@ A source distribution of the skill may be released with explicit limitations. Do
+ 
+ | Gate | Expected evidence |
+ |---|---|
+-| Structure | validate_skill.py and all Python regression tests pass |
++| Structure | Full and skill profile validation, all Python regression tests, exact ZIP membership and checksums pass |
+ | Upstream | both immutable commit IDs, file-level matrix, licenses and decisions |
+ | API | versioned source evidence plus generated bindings and real compile |
+ | Versions | CLI, effective module, Go, Node, TypeScript and npm runtime or bundled delivery checked |
+@@ -16,7 +16,7 @@ A source distribution of the skill may be released with explicit limitations. Do
+ | Security | advisory review, security.yml dependency scans on every target OS, IPC capability review, no untrusted frames, no dev/MCP surface in release |
+ | Packaging | installer/bundle launch, upgrade/rollback and user-data preservation for product targets |
+ | Agent evaluations | run every case against a real agent, collect answer, tool evidence and rubric |
+-| Release | review all W3-001 through W3-083 findings and record remaining blockers rather than claiming pass |
++| Release | review all W3-001 through W3-087 findings and record remaining blockers rather than claiming pass |
+ 
+ Native smoke records should contain OS/architecture, WebView version, commands, result, artifact SHA256, logs and manual scenarios. CI workflows compile but do not perform GUI smoke or installers. No network install or execution is implied by installing the skill itself.
+ 
+diff --git a/docs/AUDIT_STATUS.md b/docs/AUDIT_STATUS.md
+index cf5376d20c39af863d7fa892824ae45d4831f190..435aa9730ef84ffc36bcc63f7cffb1cf11e02690 100644
+--- a/docs/AUDIT_STATUS.md
++++ b/docs/AUDIT_STATUS.md
+@@ -1,12 +1,12 @@
+-# Wails 3 Stable Skill 1.3.0 — audit remediation
++# Wails 3 Stable Skill 1.3.1 — audit remediation
+ 
+-Status as of 2026-12-06. CLOSED means the stated documentation or local implementation defect was addressed and can be inspected/tested locally; PARTIAL means remediation exists but acceptance requires unavailable evidence or additional work. These are not assertions of native compatibility. All 83 findings have a disposition. P0 acceptance is not closed.
++Status as of 2026-12-06. CLOSED means the stated documentation or local implementation defect was addressed and can be inspected/tested locally; PARTIAL means remediation exists but acceptance requires unavailable evidence or additional work. These are not assertions of native compatibility. All 87 findings have a disposition. P0 acceptance is not closed.
+ 
+ | ID | Priority | Status | Remediation / residual requirement |
+ |---|---|---|---|
+ | W3-001 | P0 | PARTIAL | v1.2.4 Windows both builds and basic native smoke passed; v1.3.0 retest, exhaustive smoke and other platforms remain. |
+ | W3-002 | P0 | PARTIAL | Topic matrix and snapshot utility; full upstream trees and commit SHA unavailable. |
+-| W3-003 | P0 | PARTIAL | Native matrix and example checks implemented; CI not executed, native smoke manual. |
++| W3-003 | P0 | PARTIAL | Native matrix and example checks implemented; owner reports CI build passed after hotfixes, detailed final logs absent; native smoke manual. |
+ | W3-004 | P1 | CLOSED | versions.json, strict metadata cross-check, version policy. |
+ | W3-005 | P1 | CLOSED | Actual Windows CLI and Go module validation passed on pinned v3.1.0; npm runtime not used in the bundled example. |
+ | W3-006 | P1 | CLOSED | Safe YAML parser, duplicate-key rejection and strict schema regression tests. |
+@@ -71,7 +71,7 @@ Status as of 2026-12-06. CLOSED means the stated documentation or local implemen
+ 
+ | W3-063 | P1 | CLOSED | Source validation independent of folder name; explicit installed mode checks directory. Regression passed. |
+ | W3-064 | P1 | CLOSED | Explicit approval of exact SHA256 Go lock digests persists locally, changed bytes invalidate, missing locks cannot be approved. Regressions passed. |
+-| W3-065 | P1 | PARTIAL | Windows CGO=0 and Linux/macOS CGO=1 for native build and scan; race separately CGO=1. Revised CI not run. |
++| W3-065 | P1 | PARTIAL | Windows CGO=0 and Linux/macOS CGO=1 for native build and scan; race separately CGO=1. Owner reports successful CI build, detailed runner evidence absent. |
+ | W3-066 | P2 | CLOSED | v1.2.3 Windows TypeScript npm ci and npm audit succeeded. |
+ | W3-067 | P2 | PARTIAL | Bounded subprocess execution, targeted process-tree termination on timeout, no new Windows console; Windows behavior and detached descendants not verified. |
+ | W3-068 | P2 | CLOSED | Machine-readable Python counts, skip/fail counts visible, empty runs fail. Regression passed. |
+@@ -93,4 +93,9 @@ Status as of 2026-12-06. CLOSED means the stated documentation or local implemen
+ | W3-082 | P3 | CLOSED | Shortcut chord and verification message implemented and unit-tested; actual new UI remains a release smoke check. |
+ | W3-083 | P2 | CLOSED | Explicit light theme in source and seed assets; static regression and browser palette verification. Windows visual retest pending. |
+ 
+-65 CLOSED, 18 PARTIAL; these are issue dispositions, not a native acceptance count. No production-ready claim. See [acceptance criteria](ACCEPTANCE_CRITERIA.md), [upstream traceability](UPSTREAM_TRACEABILITY.md), [API compatibility](API_COMPATIBILITY.md), [security](SECURITY_ADVISORIES.md), and [test evidence](TEST_RESULTS.md). The [Windows acceptance instructions](WINDOWS_ACCEPTANCE.md) describe the runner.
++| W3-084 | P1 | PARTIAL | CI Go pin updated to 1.26.11 after Go standard-library security annotations; owner reported successful subsequent build, full scanner logs not supplied. |
++| W3-085 | P1 | CLOSED | Canonical LF locks and native child output capture; four regression tests added, owner reported successful build after patch. |
++| W3-086 | P2 | CLOSED | Explicit full/skill profiles preserve common content, verify required files and local links, and exclude maintenance-only paths. |
++| W3-087 | P2 | PARTIAL | Validated release archives and tagged workflow implemented; actual GitHub Release upload remains unexecuted in authoring environment. |
++
++67 CLOSED, 20 PARTIAL; these are issue dispositions, not a native acceptance count. No production-ready claim. See [acceptance criteria](ACCEPTANCE_CRITERIA.md), [upstream traceability](UPSTREAM_TRACEABILITY.md), [API compatibility](API_COMPATIBILITY.md), [security](SECURITY_ADVISORIES.md), and [test evidence](TEST_RESULTS.md). The [Windows acceptance instructions](WINDOWS_ACCEPTANCE.md) describe the runner.
+diff --git a/docs/DISTRIBUTIONS.md b/docs/DISTRIBUTIONS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1214dc176afe9858f60b18763e169fe7a1dd37c
+--- /dev/null
++++ b/docs/DISTRIBUTIONS.md
+@@ -0,0 +1,67 @@
++# Distribution profiles
++
++Both archives use the same `wails3-stable/` top-level directory and exact skill version in `SKILL.md` and `versions.json`. Download from [GitHub Releases](https://github.com/dmitry-osin/wails3-skills/releases). The full archive is for maintainers; the skill archive is for use in application repositories.
++
++| Content | Full | Skill |
++|---|---|---|
++| `SKILL.md`, `LICENSE`, `versions.json`, `README.md` | Yes | Yes |
++| All technical references, API registry, acceptance/security guidance and historical evidence documents | Yes | Yes |
++| Standalone example source, assets, four dependency locks, example unit/integration tests | Yes | Yes |
++| Version inspector, profile validator, example verification, runtime helpers, pinned TypeScript tooling | Yes | Yes |
++| Root skill-maintenance tests, release/CI workflows, Windows acceptance wrapper, upstream/external link audits, raw historical logs, changelog | Yes | No |
++| `.git`, local approvals, logs, caches, `node_modules`, generated bindings/runtime, `frontend/dist`, executables | No | No |
++
++## Install in a project
++
++Extract `wails3-stable-skill.zip` into `.agents/skills/` in the application repository. The archive already contains `wails3-stable/`; do not add another nested folder. Use an agent-supported skills directory. OpenCode also supports `.opencode/skills/`. Keep the license and all supplied files together. Do not mix multiple copies of the same skill.
++
++```powershell
++New-Item -ItemType Directory -Force .agents/skills | Out-Null
++Expand-Archive -LiteralPath .\wails3-stable-skill.zip -DestinationPath .agents/skills
++```
++
++For upgrades, review local changes and replace the old installed directory with a fresh extraction. Do not overlay a new archive onto an older installation that may contain obsolete files. Installing the skill does not execute code, download packages, or modify the application.
++
++Optional integrity check (compare the digest to the corresponding entry in `SHA256SUMS.txt` from a trusted release):
++
++```powershell
++Get-FileHash .\wails3-stable-skill.zip -Algorithm SHA256
++```
++
++The checksums detect accidental corruption; they are not an independent signature or attestation.
++
++## Use and validate
++
++From the installed skill directory, with Python 3.10+ and the pinned validation dependencies installed in an appropriate environment:
++
++```sh
++python -m pip install -r requirements-dev.txt
++python scripts/validate_skill.py --profile skill --installed
++```
++
++The `skill` profile checks metadata, instructions, license, manifest, API registry, local links and required agent files without demanding repository maintenance tests or CI. The `full` profile (default) continues to require all source-maintenance components. `--installed` additionally enforces the directory name. The validator checks required content; the archive builder separately enforces an exact member allowlist. Extra files generated locally are not automatically deleted.
++
++Run the read-only version inspector with the application path, resolving the script path relative to the installed skill, for example from the application root:
++
++```sh
++python .agents/skills/wails3-stable/scripts/verify_versions.py --project . --frontend frontend
++```
++
++Choose `--bundled` only after verifying the asset handler/runtime imports. The standalone example has its own Go module; do not copy it over application files. The example verification script is available in both profiles; run it only in an authorized working copy of the skill because it generates assets and native build output. For full Windows acceptance and upstream maintenance, extract the full archive separately. Refer to [example instructions](../examples/desktop/README.md) and [Windows acceptance](WINDOWS_ACCEPTANCE.md).
++
++## Build locally (full distribution only)
++
++```sh
++python -m pip install -r requirements-dev.txt
++python scripts/validate_skill.py
++python scripts/run_regressions.py
++python scripts/build_release.py
++```
++
++Outputs in `release-dist/`: `wails3-stable-full.zip`, `wails3-stable-skill.zip`, `SHA256SUMS.txt`. Specify `--output-dir` to change the destination, or `--tag v1.3.1` to enforce the exact current release version. The builder uses explicit paths from `scripts/package_contract.py`, rejects missing/empty files and symlinks in selected paths, validates each staged tree and verifies ZIP membership and CRC before replacing the three local output files. It does not recursively archive a working directory. Identical source bytes and the same compression implementation produce repeatable archives. Newly introduced delivery files must be added to the allowlist. The builder does not run native builds or publish anything.
++
++## GitHub Releases (maintainers)
++
++Commit the source changes, run the normal CI gates, review the results, and create a release for the exact `v<skill-version>` tag. For this edition: `v1.3.1`. The normal validation workflow verifies packaging on push/PR without publishing. `Publish skill distributions` runs on published release events and uploads the two archives plus checksums to the existing release. It checks the version/tag, runs validation and Python regressions, and checks existing asset bytes before uploading missing assets. It will not silently overwrite assets, change tags, create releases, or bypass a failed packaging gate. The source archive GitHub creates automatically is not the installable skill archive. Native matrix, security scans and smoke tests are separate release criteria; the packaging workflow does not claim their success.
++
++For repositories with [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases), assets must be attached before publishing. Create the tag and draft release first, then manually run `Publish skill distributions` on that tag (`gh workflow run release.yml --ref v1.3.1`). The workflow must exist on the default branch. Verify the three attached files, then publish. On an already published immutable release, missing assets cannot be attached; do not weaken immutability to bypass the restriction. If an existing asset differs, review the difference and use a new version or explicitly repair the draft before publishing. The workflow needs `contents: write` for the release job, not a personal token. It only operates on a tag, never on a pull request.
+diff --git a/docs/SECURITY_GATE.md b/docs/SECURITY_GATE.md
+index c9e50172c6429c35795032b65ad9bc64720660cf..8982d8181a5a1cf85e2945b0b88e9341ca6cb49d 100644
+--- a/docs/SECURITY_GATE.md
++++ b/docs/SECURITY_GATE.md
+@@ -1,6 +1,6 @@
+ # Security acceptance gate
+ 
+-The included `.github/workflows/security.yml` runs Python requirement auditing with pip-audit 2.10.1, npm lock-based audits for example and TypeScript tooling and Go source reachability analysis with govulncheck v1.10.0 for default and production tags on Windows, Linux and macOS. Python and npm are scanned in a separate common job. The Go scan requires frozen Go dependencies; absent locks, resolution errors, unreachable vulnerability database, scan failures and reported vulnerabilities are not successful acceptance. These tools are pinned for this candidate; review tool and advisory currency before releases. Network scanners were not run successfully in this environment.
++The full distribution includes `.github/workflows/security.yml`, which runs Python requirement auditing with pip-audit 2.10.1, npm lock-based audits for example and TypeScript tooling and Go source reachability analysis with govulncheck v1.10.0 for default and production tags on Windows, Linux and macOS. Python and npm are scanned in a separate common job. The Go scan requires frozen Go dependencies; absent locks, resolution errors, unreachable vulnerability database, scan failures and reported vulnerabilities are not successful acceptance. These tools are pinned for this candidate; review tool and advisory currency before releases. Network scanners were not run successfully in this environment.
+ 
+ Automated scans alone do not authorize a release. Require a reviewed evidence record covering:
+ 
+@@ -12,4 +12,4 @@ Automated scans alone do not authorize a release. Require a reviewed evidence re
+ 
+ Fail closed on unresolved applicable vulnerabilities or missing evidence. If an exception is necessary, require explicit owner approval, affected versions, rationale, compensating controls, expiry and tracked remediation; this candidate includes no automatic ignores. Branch protection/release approval must be configured by repository maintainers; a workflow file alone does not enforce it. Do not treat an unexecuted native test as a pass.
+ 
+-The [Windows acceptance wrapper](WINDOWS_ACCEPTANCE.md) also scans the local frozen example in both Go configurations. It records blocked scans separately from scan failures; either prevents acceptance. The Windows runner uses the default native CGO-free build configuration (CGO_ENABLED=0), with CGO_ENABLED=1 only in the independent race test. The local Go scan follows the native build configuration; it is not evidence for other CGO/platform configurations. The CI matrix uses the same native CGO profile: 0 on Windows and 1 on Linux/macOS. Race tests enable CGO separately. The owner’s v1.2.4 Windows scans reported no findings in all five checked scopes, including TypeScript tooling; rerun for v1.3.0. Other platforms, revised CI and native IPC security tests remain unexecuted.
++The [Windows acceptance wrapper](WINDOWS_ACCEPTANCE.md) (full distribution only) also scans the local frozen example in both Go configurations. It records blocked scans separately from scan failures; either prevents acceptance. The Windows runner uses the default native CGO-free build configuration (CGO_ENABLED=0), with CGO_ENABLED=1 only in the independent race test. The local Go scan follows the native build configuration; it is not evidence for other CGO/platform configurations. The CI matrix uses the same native CGO profile: 0 on Windows and 1 on Linux/macOS. Race tests enable CGO separately. The owner’s v1.2.4 Windows scans reported no findings in all five checked scopes, including TypeScript tooling; rerun for v1.3.0. Other platforms, revised CI and native IPC security tests remain unexecuted.
+diff --git a/docs/TEST_RESULTS.md b/docs/TEST_RESULTS.md
+index b5f8600a17ffc95139b1cdb1c7b5a8a4eea84b50..ca9cbd3ef86727cb8976c430d07b0830086743ff 100644
+--- a/docs/TEST_RESULTS.md
++++ b/docs/TEST_RESULTS.md
+@@ -1,4 +1,22 @@
+-# Local test evidence — v1.3.0
++# Local test evidence — v1.3.1
++
++Authoring environment: Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3. Both previously delivered CI fixes are included (Go 1.26.11, LF dependency locks, native subprocess output capture). The owner reported successful CI compilation after applying those fixes; the final runner logs were not supplied. Native application source and all four dependency locks are unchanged from v1.3.0.
++
++| Check | Result |
++|---|---|
++| Python regression suite | 136 passed, zero skipped (124 prior + 12 distribution tests) |
++| Full and compact profile validation | PASS, including CLI after extraction |
++| Archive membership, byte equality, SHA-256, deterministic rerun, failure on missing/symlink/unsafe paths | PASS |
++| Exclusion of local secrets, generated assets, binaries and development caches | PASS |
++| Installed script import paths and example asset generation from application working directory | PASS |
++| Release Bash syntax and simulated GitHub CLI upload | PASS: new, matching, partial and conflicting assets |
++| Independent Go packages with race detector and vet | PASS |
++| Node unit tests | 14 passed |
++| Independent strict TypeScript | PASS |
++
++No new native Wails build, real GitHub asset upload or live dependency scan was executed in the authoring environment. The local Go version is below the Wails minimum. The new release packaging workflow does not substitute for the existing native/security gates. See [distribution profiles](DISTRIBUTIONS.md) and [audit status](AUDIT_STATUS.md).
++
++## Previous local evidence (v1.3.0)
+ 
+ Authoring environment: Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3, Chromium 144.0.7559.96. The prior owner Windows acceptance and GUI results belong to [v1.2.4](WINDOWS_NATIVE_EVIDENCE_v1.2.4.md), not the changed release.
+ 
+@@ -38,7 +56,7 @@ The local Go toolchain remains below the Wails minimum. No revised native build,
+ 
+ ## Previous local evidence (v1.2.3)
+ 
+-Host Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3. See `test-results.txt`, `native-readiness.txt` and [Windows artifact evidence](NATIVE_ARTIFACT_EVIDENCE.md) for precise evidence.
++Host Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3. See the historical logs `test-results.txt` and `native-readiness.txt` in the full distribution, and [Windows artifact evidence](NATIVE_ARTIFACT_EVIDENCE.md) for precise evidence.
+ 
+ - 115 Python tests passed (20 added regressions); 7 independent Go tests passed with race detector; 9 Node tests passed: 131 unit tests in total. Go vet, independent TypeScript, manifest, YAML and link validation passed.
+ - Real owner-generated Wails 3.1.0 debug runtime and bindings reproduced four TS2339 errors in v1.2.2. Emission of upstream declarations from the actual embedded source map and strict application typecheck passed after correction. Two intentional negative type probes were correctly rejected (TS2322 and TS2345). The original bindings were not edited.
+diff --git a/docs/UPSTREAM_TRACEABILITY.md b/docs/UPSTREAM_TRACEABILITY.md
+index 2b274b56a2d89509711a98f45a3b91a3d4e15543..3677951732fe7378774f014ec7515876b44636ed 100644
+--- a/docs/UPSTREAM_TRACEABILITY.md
++++ b/docs/UPSTREAM_TRACEABILITY.md
+@@ -1,6 +1,6 @@
+ # Upstream traceability
+ 
+-Reviewed 2026-12-05; complete immutable repository snapshot is BLOCKED. GitHub DNS and Go proxy resolution failed locally; web GitHub tree/API endpoints were inaccessible. The publicly indexed skill texts and gophers references are available. No invented commit IDs. `python scripts/upstream_snapshot.py --spf13 <local-checkout> --gophers <local-checkout>` prints immutable HEADs and hashes; compare every tracked relevant file against this matrix before claiming parity. The script checks configured origin, mandatory skill and license paths, and known gophers references; reads tracked blobs from one resolved commit, rejects symlinks/gitlinks in relevant trees, and hashes each file. A local remote URL is not proof of authenticity: compare the chosen commit with trusted upstream before asserting provenance. This is a topic-level matrix, not a byte-for-byte import.
++Reviewed 2026-12-05; complete immutable repository snapshot is BLOCKED. GitHub DNS and Go proxy resolution failed locally; web GitHub tree/API endpoints were inaccessible. The publicly indexed skill texts and gophers references are available. No invented commit IDs. In the full distribution, `python scripts/upstream_snapshot.py --spf13 <local-checkout> --gophers <local-checkout>` prints immutable HEADs and hashes; compare every tracked relevant file against this matrix before claiming parity. The script checks configured origin, mandatory skill and license paths, and known gophers references; reads tracked blobs from one resolved commit, rejects symlinks/gitlinks in relevant trees, and hashes each file. A local remote URL is not proof of authenticity: compare the chosen commit with trusted upstream before asserting provenance. This is a topic-level matrix, not a byte-for-byte import.
+ 
+ | Upstream source or topic | Destination | Evidence |
+ |---|---|---|
+diff --git a/docs/WINDOWS_ACCEPTANCE.md b/docs/WINDOWS_ACCEPTANCE.md
+index e8c24a609e64630928647faad0082fbd904bef13..f6d2b1a0b2fca7ee48cbaea3314d5a9533025c9d 100644
+--- a/docs/WINDOWS_ACCEPTANCE.md
++++ b/docs/WINDOWS_ACCEPTANCE.md
+@@ -1,5 +1,7 @@
+ # Windows acceptance (PowerShell 7+)
+ 
++This maintenance procedure requires the **full** distribution. The installed skill profile intentionally excludes the acceptance wrapper and its test suite; use the [distribution guide](DISTRIBUTIONS.md) to obtain the full archive.
++
+ Run only the bundled example in an extracted working copy (the source folder name may differ from `wails3-stable`); do not point this script at a production project. It is not a native GUI smoke test. The owner’s v1.2.4 Windows run passed all 27 automatic stages (exit 2 for unapproved locks), including the pinned runtime contract suite. See [owner evidence](WINDOWS_NATIVE_EVIDENCE_v1.2.4.md). The changed v1.3.0 requires a fresh run.
+ 
+ ## Prerequisites and policy
+diff --git a/examples/desktop/README.md b/examples/desktop/README.md
+index 2392561fd3e841e45188f86b6a24763722d4845b..568612f8e7948db0d281592c4e34fa6806117744 100644
+--- a/examples/desktop/README.md
++++ b/examples/desktop/README.md
+@@ -4,7 +4,7 @@ A small source project: Go services, typed progress, two windows via menu, optio
+ 
+ ## Run the checks
+ 
+-From the skill root, install `requirements-dev.txt` with Python 3.10+, Go 1.26+ (CI 1.26.11), stable Node 22+, TypeScript CLI 5.8.3 (`npm install -g typescript@5.8.3`), the Wails CLI (`go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`) and the OS prerequisites. Put the CLI on PATH. The bundled runtime does not need an npm dependency. The dependency-free frontend package lock is included. The supplied `go.mod` and `go.sum` are the exact locks from the successful Windows dependency bootstrap on v1.2.2. Review them; they are not automatically approved. Run `python scripts/verify_examples.py --bootstrap` only for intentional dependency resolution. Review and commit the resulting go.mod/go.sum; strict `--native` refuses missing or changed locks. `python scripts/verify_examples.py --native` runs local checks, then frozen dependency checks, generation, typecheck, vet and tests for both default and production tags, and debug/production builds. No generated bindings are fabricated or committed. The example uses the pinned CLI's bundled runtime and `-b` generation. `frontend/dist` starts with seed assets; do not launch until generation succeeds. The native typecheck uses actual generated JS bindings and declaration files emitted from the pinned bundled debug runtime source map. The original `/wails/runtime.js` import is preserved for execution. The source-map extraction is an example-specific, pinned-version solution; for npm-based projects use official package declarations. See [bindings](../../references/bindings.md).
++From the skill root, install `requirements-dev.txt` with Python 3.10+, Go 1.26+ (CI 1.26.11), stable Node 22+, TypeScript CLI 5.8.3 (`npm install -g typescript@5.8.3`), the Wails CLI (`go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`) and the OS prerequisites. Put the CLI on PATH. The bundled runtime does not need an npm dependency. The dependency-free frontend package lock is included. The supplied `go.mod` and `go.sum` are the exact locks from the successful Windows dependency bootstrap on v1.2.2. Review them; they are not automatically approved. Run `python scripts/verify_examples.py --bootstrap` only for intentional dependency resolution. Review and commit the resulting go.mod/go.sum; strict `--native` refuses missing or changed locks. `python scripts/verify_examples.py --native` runs local checks, then frozen dependency checks, generation, typecheck, vet and tests for both default and production tags, and debug/production builds. No generated bindings are fabricated or committed. The example uses the pinned CLI's bundled runtime and `-b` generation. `frontend/dist` is generated from `frontend/src` by the verification script; it is not shipped in either archive. Do not launch until generation succeeds. The native typecheck uses actual generated JS bindings and declaration files emitted from the pinned bundled debug runtime source map. The original `/wails/runtime.js` import is preserved for execution. The source-map extraction is an example-specific, pinned-version solution; for npm-based projects use official package declarations. See [bindings](../../references/bindings.md).
+ 
+ On Windows run `examples/desktop/bin/desktop.exe`; on Linux run `examples/desktop/bin/desktop` in a graphical session. For macOS use the native app bundle from an equivalent pinned CLI scaffold for distribution; direct executable smoke is not installer verification. Try Greet, Run job, Cancel, open preview, close preview, Quit; the tray is enabled by default on Windows and opt-in elsewhere. Set `WAILS_EXAMPLE_TRAY=0` to disable or `WAILS_EXAMPLE_TRAY=1` to enable. Environment overrides must be inherited by the launched process. Test event filtering between two windows. Verify cancellation actually reaches Go and the job stops, not just the UI. On Linux/macOS, launch from a terminal for debugging. See [acceptance criteria](../../docs/ACCEPTANCE_CRITERIA.md).
+ 
+@@ -12,7 +12,7 @@ Local checks require stable Node 22 or newer and TypeScript 5.8.3; they can run
+ 
+ Use the **Demo** application submenu for clipboard actions, opt-in global shortcut enable/disable, preview, and Quit. Drop files onto the marked target; only the number of files is shown. Follow [native smoke cases](../../docs/NATIVE_SMOKE.md). The owner confirmed these native features on v1.2.4 Windows, except tray menu actions and exhaustive negative cases; repeat the revised build.
+ 
+-For Windows, the acceptance runner installs TypeScript locally, scopes CGO to race checks, and invokes strict `--native-only` separately from local tests. For a single Windows command and report, see [Windows acceptance](../../docs/WINDOWS_ACCEPTANCE.md). The debug artifact is `bin/desktop-debug.exe` on Windows (`bin/desktop-debug` elsewhere); only the production artifact is intended for release review.
++For Windows, the full distribution’s acceptance runner installs TypeScript locally, scopes CGO to race checks, and invokes strict `--native-only` separately from local tests. For a single Windows command and report, see [Windows acceptance](../../docs/WINDOWS_ACCEPTANCE.md). The debug artifact is `bin/desktop-debug.exe` on Windows (`bin/desktop-debug` elsewhere); only the production artifact is intended for release review.
+ 
+ 
+ In v1.2.4 `Work` returns a partial completed count with nil error for expected context cancellation, not for deadlines or genuine failures. The controller queues early Cancel until valid progress acknowledges backend registration, and uses the actual runtime `CancelError` for UI classification. The native verification pipeline includes a real upstream runtime contract suite against a controlled transport before compilation; no generated runtime/bindings are edited. The desktop middleware responds only to the optional custom.js HEAD probe (204); GET and IPC remain unchanged. The favicon is embedded normally. Follow the updated smoke protocol in both builds. See [cancellation details](../../references/concurrency.md).
+@@ -27,4 +27,4 @@ Start-Process .\examples\desktop\bin\desktop.exe -Wait
+ Remove-Item Env:WAILS_EXAMPLE_TRAY
+ ```
+ 
+-A PowerShell-local variable does not propagate to an already-running Explorer. Use Start-Process from the same shell for overrides. For a fresh build, run the acceptance wrapper first. The demo uses explicit white backgrounds, black text and `color-scheme: light`, including controls; verify the main and preview windows under both system themes. The global shortcut is Ctrl+Shift+F9 on Windows/Linux and Cmd+Shift+F9 on macOS; actual activation and OS/compositor approval must still be verified. No console is expected for ordinary Windows GUI builds. See [v1.2.4 evidence](../../docs/WINDOWS_NATIVE_EVIDENCE_v1.2.4.md).
++A PowerShell-local variable does not propagate to an already-running Explorer. Use Start-Process from the same shell for overrides. For a fresh build, run `python scripts/verify_examples.py --native` from the skill root, or the acceptance wrapper from the full distribution. The demo uses explicit white backgrounds, black text and `color-scheme: light`, including controls; verify the main and preview windows under both system themes. The global shortcut is Ctrl+Shift+F9 on Windows/Linux and Cmd+Shift+F9 on macOS; actual activation and OS/compositor approval must still be verified. No console is expected for ordinary Windows GUI builds. See [v1.2.4 evidence](../../docs/WINDOWS_NATIVE_EVIDENCE_v1.2.4.md).
+diff --git a/scripts/build_release.py b/scripts/build_release.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f572611cfd504e03981caa8c64bdd4306ad9532a
+--- /dev/null
++++ b/scripts/build_release.py
+@@ -0,0 +1,113 @@
++"""Build and validate the full and installable Agent Skill ZIPs (Python 3.10+)."""
++import argparse
++import hashlib
++from pathlib import Path, PurePosixPath
++import shutil
++import stat
++import sys
++import tempfile
++from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
++
++from manifests import load_versions
++from package_contract import delivery_files
++from validate_skill import validate
++
++ROOT = Path(__file__).resolve().parents[1]
++PREFIX = 'wails3-stable'
++PROFILES = ('full', 'skill')
++CHECKSUMS = 'SHA256SUMS.txt'
++
++
++def safe_source(root, name):
++    relative = PurePosixPath(name)
++    if not relative.parts or relative.is_absolute() or '..' in relative.parts or '\\' in name or ':' in name or relative.as_posix() != name:
++        raise ValueError(f'Unsafe delivery path: {name}')
++    path = root
++    for part in relative.parts:
++        path = path / part
++        if path.is_symlink():
++            raise ValueError(f'Symlink in delivery path: {name}')
++    if not path.is_file() or not path.stat().st_size:
++        raise ValueError(f'Missing or empty delivery file: {name}')
++    return path
++
++
++def stage_profile(root, staged, profile):
++    names = sorted(delivery_files(profile))
++    if len(names) != len(set(names)):
++        raise ValueError(f'Duplicate delivery paths in {profile} profile')
++    for name in names:
++        source = safe_source(root, name)
++        target = staged / name
++        target.parent.mkdir(parents=True, exist_ok=True)
++        shutil.copyfile(source, target)
++    errors = validate(staged, installed=True, profile=profile)
++    if errors:
++        raise ValueError(f'{profile} profile validation failed:\n' + '\n'.join(errors))
++    return names
++
++
++def archive_profile(staged, names, destination):
++    # Fixed timestamps, ordering and modes make packaging repeatable for identical bytes.
++    with ZipFile(destination, 'w', compression=ZIP_DEFLATED, compresslevel=9) as archive:
++        for name in names:
++            info = ZipInfo(f'{PREFIX}/{name}', (1980, 1, 1, 0, 0, 0))
++            info.create_system = 3
++            info.external_attr = (stat.S_IFREG | 0o644) << 16
++            archive.writestr(info, (staged / name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
++    with ZipFile(destination) as archive:
++        expected = [f'{PREFIX}/{name}' for name in names]
++        if archive.namelist() != expected or archive.testzip() is not None:
++            raise ValueError(f'Archive verification failed: {destination.name}')
++
++
++def digest(path):
++    return hashlib.sha256(path.read_bytes()).hexdigest()
++
++
++def check_tag(root, tag):
++    version = load_versions(root)['skill']
++    if tag is not None and tag != f'v{version}':
++        raise ValueError(f'Release tag must match versions.json: expected v{version}, got {tag}')
++    return version
++
++
++def build_release(root, output, tag=None):
++    version = check_tag(root, tag)
++    output.mkdir(parents=True, exist_ok=True)
++    with tempfile.TemporaryDirectory(prefix='.release-', dir=output) as directory:
++        temporary = Path(directory)
++        artifacts = []
++        for profile in PROFILES:
++            staged = temporary / profile / PREFIX
++            source = root if profile == "full" else temporary / "full" / PREFIX
++            names = stage_profile(source, staged, profile)
++            check_tag(staged, f"v{version}")
++            destination = temporary / f'{PREFIX}-{profile}.zip'
++            archive_profile(staged, names, destination)
++            artifacts.append(destination)
++            print(f'PASS: {profile} profile, {len(names)} files', flush=True)
++        checksums = temporary / CHECKSUMS
++        checksums.write_bytes(''.join(f'{digest(path)}  {path.name}\n' for path in artifacts).encode('ascii'))
++        # Publish only after both profiles and their archives have been verified.
++        for path in (*artifacts, checksums):
++            path.replace(output / path.name)
++    print(f'PASS: v{version} release artifacts in {output}', flush=True)
++    return tuple(output / path.name for path in (*artifacts, checksums))
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--output-dir', type=Path, default=ROOT / 'release-dist')
++    parser.add_argument('--tag', help='Require an exact v<skill-version> release tag')
++    args = parser.parse_args()
++    try:
++        build_release(ROOT, args.output_dir.resolve(), args.tag)
++    except (OSError, ValueError) as exc:
++        print(f'FAIL: {exc}', file=sys.stderr)
++        return 1
++    return 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/scripts/package_contract.py b/scripts/package_contract.py
+index 13bd2b4fe8ac3dd6b3aeb12cd1468537365787f0..de27af53aac80dcbae2068cb12e51e0c9c17c699 100644
+--- a/scripts/package_contract.py
++++ b/scripts/package_contract.py
+@@ -2,9 +2,13 @@
+ import re
+ from manifests import load_versions, version_tuple
+ 
+-# Required delivery files exclude generated assets and bindings; this release includes actual Go locks.
++# Exact source allowlist: generated assets, binaries and local caches are never shipped.
++# Both profiles retain actual Go and npm locks.
+ REQUIRED_FILES = (
++    '.gitattributes',
++    '.gitignore',
+     '.github/workflows/external-links.yml',
++    '.github/workflows/release.yml',
+     '.github/workflows/native-build.yml',
+     '.github/workflows/security.yml',
+     '.github/workflows/validate.yml',
+@@ -13,6 +17,9 @@ REQUIRED_FILES = (
+     'README.md',
+     'SKILL.md',
+     'docs/ACCEPTANCE_CRITERIA.md',
++    'docs/DISTRIBUTIONS.md',
++    'docs/native-readiness.txt',
++    'docs/test-results.txt',
+     'docs/AUDIT_STATUS.md',
+     'docs/API_COMPATIBILITY.md',
+     'docs/TEST_RESULTS.md',
+@@ -78,6 +85,7 @@ REQUIRED_FILES = (
+     'references/testing.md',
+     'references/windows.md',
+     'requirements-dev.txt',
++    'scripts/build_release.py',
+     'scripts/acceptance.ps1',
+     'scripts/acceptance.py',
+     'scripts/runtime_types.py',
+@@ -86,6 +94,8 @@ REQUIRED_FILES = (
+     'scripts/lock_approval.py',
+     'scripts/frontend-tools/package.json',
+     'scripts/frontend-tools/package-lock.json',
++    'tests/test_distributions.py',
++    'tests/test_ci_tidy.py',
+     'tests/test_environment_acceptance.py',
+     'tests/test_native_artifact_regressions.py',
+     'scripts/check_links.py',
+@@ -96,6 +106,7 @@ REQUIRED_FILES = (
+     'scripts/verify_examples.py',
+     'scripts/verify_versions.py',
+     'tests/evaluations/cases.json',
++    'tests/evaluations/README.md',
+     'tests/test_acceptance_regressions.py',
+     'tests/test_audit_regressions.py',
+     'tests/test_eval_cases.py',
+@@ -103,6 +114,31 @@ REQUIRED_FILES = (
+     'tests/test_validate_skill.py',
+     'versions.json',
+ )
++# Maintenance-only paths are excluded from the installed skill, not from source.
++# Retain README, technical evidence, all references, and the standalone example.
++MAINTENANCE_FILES = frozenset({
++    'CHANGELOG.md',
++    'docs/native-readiness.txt',
++    'docs/test-results.txt',
++    'scripts/acceptance.ps1',
++    'scripts/acceptance.py',
++    'scripts/build_release.py',
++    'scripts/check_links.py',
++    'scripts/lock_approval.py',
++    'scripts/run_regressions.py',
++    'scripts/upstream_snapshot.py',
++})
++
++
++def delivery_files(profile):
++    if profile == 'full':
++        return REQUIRED_FILES
++    if profile != 'skill':
++        raise ValueError(f'Unknown delivery profile: {profile}')
++    return tuple(name for name in REQUIRED_FILES
++                 if name not in MAINTENANCE_FILES and not name.startswith(('.github/', 'tests/')))
++
++
+ REQUIRED_SECTIONS = (
+     'Inspect before changing',
+     'Establish the toolchain',
+@@ -185,8 +221,8 @@ def module_errors(path, expected):
+     return errors
+ 
+ 
+-def check_delivery(root):
+-    errors = [f'Missing or empty delivery file: {name}' for name in REQUIRED_FILES
++def check_delivery(root, profile="full"):
++    errors = [f'Missing or empty delivery file: {name}' for name in delivery_files(profile)
+               if not (root / name).is_file() or not (root / name).stat().st_size]
+     try:
+         errors.extend(module_errors(root / 'examples/desktop/go.mod', load_versions(root)))
+diff --git a/scripts/validate_skill.py b/scripts/validate_skill.py
+index c8efdc535b8b243b7bf31804b893b89755402db0..70521f9e154aeb348c35429db24998b0c3c797fa 100644
+--- a/scripts/validate_skill.py
++++ b/scripts/validate_skill.py
+@@ -147,8 +147,8 @@ def check_links(root):
+     return errors
+ 
+ 
+-def validate(root, installed=False):
+-    errors = check_metadata(root, installed) + check_links(root) + check_delivery(root)
++def validate(root, installed=False, profile="full"):
++    errors = check_metadata(root, installed) + check_links(root) + check_delivery(root, profile)
+     if (root / 'SKILL.md').is_file():
+         errors.extend(check_body(markdown_tokens(root / 'SKILL.md')))
+     try:
+@@ -161,12 +161,14 @@ def validate(root, installed=False):
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--installed", action="store_true", help="Require installed directory name to match metadata")
++    parser.add_argument("--profile", choices=("full", "skill"), default="full",
++                        help="Full source delivery (default) or compact agent distribution")
+     args = parser.parse_args()
+-    errors = validate(ROOT, installed=args.installed)
++    errors = validate(ROOT, installed=args.installed, profile=args.profile)
+     if errors:
+         print('\n'.join(errors), file=sys.stderr)
+         return 1
+-    print('PASS: metadata, skill body, license, delivery, version manifest, API coverage and local links')
++    print(f'PASS: {args.profile} profile — metadata, skill body, license, delivery, version manifest, API coverage and local links')
+     return 0
+ 
+ 
+diff --git a/tests/test_distributions.py b/tests/test_distributions.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5043b2655b119c512b2a6f756f22da99eb42a4de
+--- /dev/null
++++ b/tests/test_distributions.py
+@@ -0,0 +1,158 @@
++"""Validate the real delivery profiles, safe packaging, and release contracts."""
++from pathlib import Path
++import hashlib
++import shutil
++import subprocess
++import sys
++import tempfile
++import unittest
++from zipfile import ZipFile
++
++import yaml
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT / 'scripts'))
++from build_release import build_release, safe_source
++from package_contract import delivery_files
++from validate_skill import validate
++
++
++class DistributionTests(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        temporary = tempfile.TemporaryDirectory()
++        cls.addClassCleanup(temporary.cleanup)
++        cls.directory = Path(temporary.name)
++        cls.artifacts = build_release(ROOT, cls.directory / 'out')
++
++    def extract(self, profile, parent):
++        archive = self.artifacts[0 if profile == 'full' else 1]
++        with ZipFile(archive) as source:
++            source.extractall(parent)
++        return parent / 'wails3-stable'
++
++    def test_exact_membership_and_content(self):
++        for profile, archive in zip(('full', 'skill'), self.artifacts):
++            with self.subTest(profile=profile), ZipFile(archive) as source:
++                expected = sorted(f'wails3-stable/{name}' for name in delivery_files(profile))
++                self.assertEqual(source.namelist(), expected)
++                self.assertIsNone(source.testzip())
++                for name in delivery_files(profile):
++                    self.assertEqual(source.read(f'wails3-stable/{name}'), (ROOT / name).read_bytes(), name)
++
++    def test_compact_is_strict_subset_with_same_common_bytes(self):
++        full = set(delivery_files('full'))
++        compact = set(delivery_files('skill'))
++        self.assertTrue(compact < full)
++        self.assertFalse(any(name.startswith(('.github/', 'tests/')) for name in compact))
++        self.assertNotIn('scripts/acceptance.py', compact)
++        self.assertIn('examples/desktop/frontend/tests/controller.test.js', compact)
++        self.assertIn('scripts/verify_versions.py', compact)
++        self.assertIn('docs/api-registry.json', compact)
++        self.assertIn('.gitattributes', compact)
++
++    def test_checksums_and_repeatability(self):
++        expected = ''.join(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n' for path in self.artifacts[:2])
++        self.assertEqual(self.artifacts[2].read_text(), expected)
++        repeated = build_release(ROOT, self.directory / 'repeat')
++        for original, copy in zip(self.artifacts, repeated):
++            self.assertEqual(original.read_bytes(), copy.read_bytes(), original.name)
++
++    def test_full_and_compact_cli_validation(self):
++        with tempfile.TemporaryDirectory() as directory:
++            base = Path(directory)
++            for profile in ('full', 'skill'):
++                root = self.extract(profile, base / profile)
++                result = subprocess.run([sys.executable, str(root / 'scripts/validate_skill.py'),
++                                         '--profile', profile, '--installed'], cwd=base, capture_output=True, text=True)
++                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++                self.assertEqual(validate(root, installed=True, profile=profile), [])
++                if profile == 'skill':
++                    self.assertTrue(any('Missing or empty delivery file' in error for error in validate(root)))
++
++    def test_compact_missing_required_reference_fails(self):
++        with tempfile.TemporaryDirectory() as directory:
++            root = self.extract('skill', Path(directory))
++            (root / 'references/bindings.md').unlink()
++            self.assertTrue(any('references/bindings.md' in error for error in validate(root, profile='skill')))
++
++    def test_compact_tools_run_from_external_project(self):
++        with tempfile.TemporaryDirectory() as directory:
++            base = Path(directory)
++            root = self.extract('skill', base / '.agents/skills')
++            for name in ('verify_versions.py', 'verify_examples.py'):
++                result = subprocess.run([sys.executable, str(root / 'scripts' / name), '--help'],
++                                        cwd=base, capture_output=True, text=True)
++                self.assertEqual(result.returncode, 0, result.stderr)
++            result = subprocess.run([sys.executable, str(root / 'scripts/verify_examples.py'), '--assets-only'],
++                                    cwd=base, capture_output=True, text=True)
++            self.assertEqual(result.returncode, 0, result.stderr)
++            frontend = root / 'examples/desktop/frontend'
++            self.assertEqual((frontend / 'dist/style.css').read_bytes(), (frontend / 'src/style.css').read_bytes())
++            self.assertFalse((base / 'frontend').exists())
++
++    def test_working_tree_extras_not_packaged(self):
++        with tempfile.TemporaryDirectory() as directory:
++            base = Path(directory)
++            root = self.extract('full', base / 'source')
++            for name in ('.git/config', '.env', '.acceptance-local/approved.json', 'release-dist/old.zip',
++                         'scripts/__pycache__/secret.pyc', 'examples/desktop/bin/desktop.exe',
++                         'examples/desktop/frontend/dist/bindings/secret.js', 'scripts/frontend-tools/node_modules/secret'):
++                target = root / name
++                target.parent.mkdir(parents=True, exist_ok=True)
++                target.write_text('must not ship')
++            outputs = build_release(root, base / 'out')
++            for original, actual in zip(self.artifacts, outputs):
++                self.assertEqual(original.read_bytes(), actual.read_bytes())
++
++    def test_tag_mismatch_fails_before_output(self):
++        output = self.directory / 'invalid-tag'
++        with self.assertRaisesRegex(ValueError, 'Release tag must match'):
++            build_release(ROOT, output, 'v0.0.0')
++        self.assertFalse(output.exists())
++
++    def test_missing_source_fails_without_new_archives(self):
++        with tempfile.TemporaryDirectory() as directory:
++            base = Path(directory)
++            root = self.extract('full', base / 'source')
++            (root / 'LICENSE').unlink()
++            output = base / 'out'
++            with self.assertRaisesRegex(ValueError, 'Missing or empty delivery file'):
++                build_release(root, output)
++            self.assertEqual(list(output.iterdir()), [])
++
++    def test_symlink_rejected(self):
++        with tempfile.TemporaryDirectory() as directory:
++            base = Path(directory)
++            original = base / 'original'
++            original.write_text('not a regular delivery path')
++            try:
++                (base / 'link').symlink_to(original)
++            except OSError:
++                self.skipTest('symlinks unavailable')
++            with self.assertRaisesRegex(ValueError, 'Symlink'):
++                safe_source(base, 'link')
++
++    def test_unsafe_source_path_rejected(self):
++        for name in ('../LICENSE', '/LICENSE', 'scripts\\manifests.py', 'C:/LICENSE', '.', 'scripts//manifests.py'):
++            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'Unsafe delivery path'):
++                safe_source(ROOT, name)
++
++    def test_workflow_contract(self):
++        workflow = yaml.load((ROOT / '.github/workflows/release.yml').read_text(), Loader=yaml.BaseLoader)
++        self.assertEqual(workflow['on']['release']['types'], ['published'])
++        self.assertIn('workflow_dispatch', workflow['on'])
++        job = workflow['jobs']['package']
++        self.assertEqual(job['permissions']['contents'], 'write')
++        self.assertEqual(job['if'], "github.ref_type == 'tag'")
++        self.assertEqual(job['steps'][0]['with']['persist-credentials'], 'false')
++        commands = '\n'.join(step.get('run', '') for step in job['steps'])
++        self.assertIn('scripts/run_regressions.py', commands)
++        self.assertIn('scripts/build_release.py --tag', commands)
++        self.assertIn('gh release upload', commands)
++        self.assertNotIn('--clobber', commands)
++        self.assertIn('cmp --', commands)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/versions.json b/versions.json
+index da0aa4c7525f6b362d85767e8e9f2faa8d3792b7..750d2f14e2031a797967b6dfd640fda5d3348d91 100644
+--- a/versions.json
++++ b/versions.json
+@@ -1,5 +1,5 @@
+ {
+-  "skill": "1.3.0",
++  "skill": "1.3.1",
+   "wails": "v3.1.0",
+   "runtime": "3.1.0",
+   "go_min": "1.26.0",

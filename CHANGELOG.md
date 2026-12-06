@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1 — 2026-12-06 (release distributions)
+
+- Carry forward both CI hotfixes: pin Go 1.26.11, preserve canonical LF dependency locks, capture native subprocess diagnostics.
+- Add two explicit delivery profiles: full source for maintainers and compact installable Agent Skill, with a shared allowlist and separate validation.
+- Build verified deterministic ZIPs with SHA-256 checksums; exclude generated assets, binaries, local caches, Git metadata and maintenance-only files from the compact profile.
+- Add release packaging to validation CI and a tagged-release upload workflow; verify existing assets instead of overwriting them.
+- Retain all source examples, technical references, version pins and four dependency lock files. No native application code changes.
+
 ## 1.3.0 — 2026-12-06 (Windows Validated Release)
 
 - Preserve the v1.2.4 Windows-tested foundation and all previous delivery paths; pin Wails v3.1.0 and retain exact dependency locks.

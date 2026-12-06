@@ -4,7 +4,7 @@ A source distribution of the skill may be released with explicit limitations. Do
 
 | Gate | Expected evidence |
 |---|---|
-| Structure | validate_skill.py and all Python regression tests pass |
+| Structure | Full and skill profile validation, all Python regression tests, exact ZIP membership and checksums pass |
 | Upstream | both immutable commit IDs, file-level matrix, licenses and decisions |
 | API | versioned source evidence plus generated bindings and real compile |
 | Versions | CLI, effective module, Go, Node, TypeScript and npm runtime or bundled delivery checked |
@@ -16,7 +16,7 @@ A source distribution of the skill may be released with explicit limitations. Do
 | Security | advisory review, security.yml dependency scans on every target OS, IPC capability review, no untrusted frames, no dev/MCP surface in release |
 | Packaging | installer/bundle launch, upgrade/rollback and user-data preservation for product targets |
 | Agent evaluations | run every case against a real agent, collect answer, tool evidence and rubric |
-| Release | review all W3-001 through W3-083 findings and record remaining blockers rather than claiming pass |
+| Release | review all W3-001 through W3-087 findings and record remaining blockers rather than claiming pass |
 
 Native smoke records should contain OS/architecture, WebView version, commands, result, artifact SHA256, logs and manual scenarios. CI workflows compile but do not perform GUI smoke or installers. No network install or execution is implied by installing the skill itself.
 

@@ -1,14 +1,23 @@
 # Wails 3 Stable Developer Skill
 
-Версия скилла: **1.3.0** (Windows Validated Release — проверенная основа v1.2.4). Автор: Dmitry Osin. Лицензия MIT. Базовая версия Wails: v3.1.0. Все файлы предыдущего выпуска сохранены в обновлённом дереве; изменены только необходимые компоненты.
+Версия скилла: **1.3.1** (Release Distributions — основа v1.3.0 и исправления CI). Автор: Dmitry Osin. Лицензия MIT. Базовая версия Wails: v3.1.0. Полный исходный дистрибутив сохраняет предыдущие исходники, а установочный профиль исключает инфраструктуру сопровождения и генерируемые файлы.
 
 ## Установка
 
-Скопируйте папку `wails3-stable` в каталог скиллов вашего агента: `.opencode/skills/wails3-stable/` для OpenCode или `.claude/skills/wails3-stable/` для Claude Code. Для проверки установленной папки используйте `python scripts/validate_skill.py --installed`; обычная валидация допускает произвольное имя рабочего каталога. Скилл сам не устанавливает Wails и не меняет проект без поручения. Инструкции на английском, ответы агент даёт на языке запроса. Для CI разместите содержимое папки в корне отдельного GitHub-репозитория; вложенные в каталог скиллов workflows GitHub не запускает автоматически.
+Скачайте `wails3-stable-skill.zip` из [GitHub Releases](https://github.com/dmitry-osin/wails3-skills/releases). Распакуйте архив **в `.agents/skills/`** — вложенная папка `wails3-stable/` уже находится в ZIP. Для OpenCode также подходит `.opencode/skills/`, для Claude Code — `.claude/skills/`, если выбранный агент поддерживает соответствующий путь. Не устанавливайте одну копию в несколько каталогов. Не требуется клонировать весь репозиторий или устанавливать зависимости для чтения инструкций агентом.
+
+Для проверки установленной папки (необязательно для загрузки агентом) из её корня:
+
+```sh
+python -m pip install -r requirements-dev.txt
+python scripts/validate_skill.py --profile skill --installed
+```
+
+Скилл не устанавливает Wails и не меняет проект без поручения. Инструкции на английском, ответы агент даёт на языке запроса. Для сопровождения скилла используйте `wails3-stable-full.zip` или исходный репозиторий. Полный профиль включает CI, тесты скилла, отчёты и Windows acceptance; не помещайте их в репозиторий приложения без необходимости. Подробнее: [профили и публикация](docs/DISTRIBUTIONS.md).
 
 ## Проверки
 
-Из корня скилла (Python 3.10+, для примера дополнительно Go, Node, TypeScript):
+Из корня **полного** дистрибутива (Python 3.10+, для примера дополнительно Go, Node, TypeScript):
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -17,19 +26,19 @@ python -m unittest discover -s tests -v
 python scripts/verify_examples.py
 ```
 
-Для нативной проверки установите Go 1.26+ (CI: 1.26.11), CLI Wails v3.1.0, стабильный Node 22+, TypeScript 5.8.3 и платформенные зависимости по [инструкции примера](examples/desktop/README.md), используйте поставляемые реальные go.mod и go.sum из Windows-приёмки. Проверьте и зафиксируйте их; если зависимости отсутствуют или меняются, явно выполните `python scripts/verify_examples.py --bootstrap`. Затем выполните `python scripts/verify_examples.py --native` (или `--verify`). Нативная проверка не разрешает незаметно менять lock-файлы и намеренно завершится ошибкой, если go.sum отсутствует. Нативная сборка не заменяет проверку установленного приложения и IPC. Форматы `go.mod`, `go.sum` и `package-lock.json` закреплены как LF через `.gitattributes`; не запускайте изменяющий `go mod tidy` для обхода ошибки CI. При падении проверки изучите напечатанный diff и ошибки дочерних команд.
+В обоих профилях доступна отдельная проверка примера `python scripts/verify_examples.py`. Для нативной проверки установите Go 1.26+ (CI: 1.26.11), CLI Wails v3.1.0, стабильный Node 22+, TypeScript 5.8.3 и платформенные зависимости по [инструкции примера](examples/desktop/README.md), используйте поставляемые реальные go.mod и go.sum из Windows-приёмки. Проверьте и зафиксируйте их; если зависимости отсутствуют или меняются, явно выполните `python scripts/verify_examples.py --bootstrap`. Затем выполните `python scripts/verify_examples.py --native` (или `--verify`). Нативная проверка не разрешает незаметно менять lock-файлы и намеренно завершится ошибкой, если go.sum отсутствует. Нативная сборка не заменяет проверку установленного приложения и IPC. Форматы `go.mod`, `go.sum` и `package-lock.json` закреплены как LF через `.gitattributes`; не запускайте изменяющий `go mod tidy` для обхода ошибки CI. При падении проверки изучите напечатанный diff и ошибки дочерних команд.
 
 ## Документы
 
-[SKILL.md](SKILL.md), [справочники](references/), [статус всех 83 замечаний](docs/AUDIT_STATUS.md), [критерии приёмки](docs/ACCEPTANCE_CRITERIA.md), [результаты тестов](docs/TEST_RESULTS.md), [артефакты Windows](docs/NATIVE_ARTIFACT_EVIDENCE.md), [приёмка v1.2.3](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.3.md), [приёмка v1.2.4](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.4.md), [источники](references/sources.md), [совместимость API](docs/API_COMPATIBILITY.md), [матрица upstream](docs/UPSTREAM_TRACEABILITY.md), [безопасность](docs/SECURITY_ADVISORIES.md).
+[SKILL.md](SKILL.md), [справочники](references/), [реестр замечаний](docs/AUDIT_STATUS.md), [критерии приёмки](docs/ACCEPTANCE_CRITERIA.md), [результаты тестов](docs/TEST_RESULTS.md), [артефакты Windows](docs/NATIVE_ARTIFACT_EVIDENCE.md), [приёмка v1.2.3](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.3.md), [приёмка v1.2.4](docs/WINDOWS_NATIVE_EVIDENCE_v1.2.4.md), [источники](references/sources.md), [совместимость API](docs/API_COMPATIBILITY.md), [матрица upstream](docs/UPSTREAM_TRACEABILITY.md), [безопасность](docs/SECURITY_ADVISORIES.md).
 
-На Windows v1.2.4 пройдены все 27 автоматических этапов (код 2: Go lock-файлы не согласованы), 12 сценариев исправления runtime и базовые нативные функции, включая появление иконки трея при корректном запуске. В v1.3.0 добавлены фиксированная светлая тема, автоматическое включение трея на Windows и понятная подсказка горячей клавиши. Сборка и ручная проверка изменённого v1.3.0 ещё требуют повторного запуска на Windows. Это финальная поставка скилла на выбранном baseline, не сертификат production-ready для приложений или других ОС. Открытые критерии сохранены в реестре.
+На Windows v1.2.4 пройдены все 27 автоматических этапов (код 2: Go lock-файлы не согласованы), 12 сценариев исправления runtime и базовые нативные функции, включая появление иконки трея при корректном запуске. В v1.3.0 добавлены фиксированная светлая тема, автоматическое включение трея на Windows и понятная подсказка горячей клавиши. Владелец сообщил об успешной сборке после двух исправлений CI (Go 1.26.11 и LF для lock-файлов); полного журнала этого запуска нет. Ручная проверка изменённого v1.3.0 ещё требует повторного запуска на Windows. Это финальная поставка скилла на выбранном baseline, не сертификат production-ready для приложений или других ОС. Открытые критерии сохранены в реестре.
 
 Дополнительно: [известные upstream-проблемы](docs/KNOWN_ISSUES.md), [security gate](docs/SECURITY_GATE.md), [протокол нативного smoke-теста](docs/NATIVE_SMOKE.md).
 
 ## Приёмка на Windows
 
-Из корня распакованного скилла в PowerShell 7+:
+Из корня распакованного **полного** дистрибутива в PowerShell 7+:
 
 ```powershell
 .\scripts\acceptance.ps1
@@ -42,3 +51,12 @@ python scripts/verify_examples.py
 ## Быстрый старт после установки в OpenCode
 
 Откройте каталог своего приложения, попросите агента загрузить `wails3-stable` и проверить существующий проект до изменений. Например: «Используй скилл wails3-stable. Проверь версии и составь план реализации сервиса; код пока не меняй». Скилл загружает подробные справочники по необходимости. Не копируйте тестовый проект в рабочий проект поверх существующих файлов. Для Windows демо после сборки можно открывать двойным щелчком: трей включён по умолчанию. Для отключения из PowerShell перед запуском задайте `$env:WAILS_EXAMPLE_TRAY = "0"`. На остальных ОС трей остаётся opt-in. См. [пример](examples/desktop/README.md).
+
+## Сборка релизных архивов (полный профиль)
+
+```sh
+python -m pip install -r requirements-dev.txt
+python scripts/build_release.py
+```
+
+В `release-dist/` появятся `wails3-stable-full.zip`, `wails3-stable-skill.zip` и `SHA256SUMS.txt`. Обычный CI проверяет упаковку без публикации. Workflow `Publish skill distributions` автоматически прикрепляет архивы к опубликованному Release с тегом, соответствующим `versions.json`; для immutable releases используйте черновик и ручной запуск workflow по тегу до публикации. См. [подробную инструкцию](docs/DISTRIBUTIONS.md).

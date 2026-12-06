@@ -3,3 +3,5 @@ acceptance-report.txt
 __pycache__/
 *.pyc
 scripts/frontend-tools/node_modules/
+
+/release-dist/

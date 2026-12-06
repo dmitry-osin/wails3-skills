@@ -1,12 +1,12 @@
-# Wails 3 Stable Skill 1.3.0 — audit remediation
+# Wails 3 Stable Skill 1.3.1 — audit remediation
 
-Status as of 2026-12-06. CLOSED means the stated documentation or local implementation defect was addressed and can be inspected/tested locally; PARTIAL means remediation exists but acceptance requires unavailable evidence or additional work. These are not assertions of native compatibility. All 83 findings have a disposition. P0 acceptance is not closed.
+Status as of 2026-12-06. CLOSED means the stated documentation or local implementation defect was addressed and can be inspected/tested locally; PARTIAL means remediation exists but acceptance requires unavailable evidence or additional work. These are not assertions of native compatibility. All 87 findings have a disposition. P0 acceptance is not closed.
 
 | ID | Priority | Status | Remediation / residual requirement |
 |---|---|---|---|
 | W3-001 | P0 | PARTIAL | v1.2.4 Windows both builds and basic native smoke passed; v1.3.0 retest, exhaustive smoke and other platforms remain. |
 | W3-002 | P0 | PARTIAL | Topic matrix and snapshot utility; full upstream trees and commit SHA unavailable. |
-| W3-003 | P0 | PARTIAL | Native matrix and example checks implemented; CI not executed, native smoke manual. |
+| W3-003 | P0 | PARTIAL | Native matrix and example checks implemented; owner reports CI build passed after hotfixes, detailed final logs absent; native smoke manual. |
 | W3-004 | P1 | CLOSED | versions.json, strict metadata cross-check, version policy. |
 | W3-005 | P1 | CLOSED | Actual Windows CLI and Go module validation passed on pinned v3.1.0; npm runtime not used in the bundled example. |
 | W3-006 | P1 | CLOSED | Safe YAML parser, duplicate-key rejection and strict schema regression tests. |
@@ -71,7 +71,7 @@ Status as of 2026-12-06. CLOSED means the stated documentation or local implemen
 
 | W3-063 | P1 | CLOSED | Source validation independent of folder name; explicit installed mode checks directory. Regression passed. |
 | W3-064 | P1 | CLOSED | Explicit approval of exact SHA256 Go lock digests persists locally, changed bytes invalidate, missing locks cannot be approved. Regressions passed. |
-| W3-065 | P1 | PARTIAL | Windows CGO=0 and Linux/macOS CGO=1 for native build and scan; race separately CGO=1. Revised CI not run. |
+| W3-065 | P1 | PARTIAL | Windows CGO=0 and Linux/macOS CGO=1 for native build and scan; race separately CGO=1. Owner reports successful CI build, detailed runner evidence absent. |
 | W3-066 | P2 | CLOSED | v1.2.3 Windows TypeScript npm ci and npm audit succeeded. |
 | W3-067 | P2 | PARTIAL | Bounded subprocess execution, targeted process-tree termination on timeout, no new Windows console; Windows behavior and detached descendants not verified. |
 | W3-068 | P2 | CLOSED | Machine-readable Python counts, skip/fail counts visible, empty runs fail. Regression passed. |
@@ -93,4 +93,9 @@ Status as of 2026-12-06. CLOSED means the stated documentation or local implemen
 | W3-082 | P3 | CLOSED | Shortcut chord and verification message implemented and unit-tested; actual new UI remains a release smoke check. |
 | W3-083 | P2 | CLOSED | Explicit light theme in source and seed assets; static regression and browser palette verification. Windows visual retest pending. |
 
-65 CLOSED, 18 PARTIAL; these are issue dispositions, not a native acceptance count. No production-ready claim. See [acceptance criteria](ACCEPTANCE_CRITERIA.md), [upstream traceability](UPSTREAM_TRACEABILITY.md), [API compatibility](API_COMPATIBILITY.md), [security](SECURITY_ADVISORIES.md), and [test evidence](TEST_RESULTS.md). The [Windows acceptance instructions](WINDOWS_ACCEPTANCE.md) describe the runner.
+| W3-084 | P1 | PARTIAL | CI Go pin updated to 1.26.11 after Go standard-library security annotations; owner reported successful subsequent build, full scanner logs not supplied. |
+| W3-085 | P1 | CLOSED | Canonical LF locks and native child output capture; four regression tests added, owner reported successful build after patch. |
+| W3-086 | P2 | CLOSED | Explicit full/skill profiles preserve common content, verify required files and local links, and exclude maintenance-only paths. |
+| W3-087 | P2 | PARTIAL | Validated release archives and tagged workflow implemented; actual GitHub Release upload remains unexecuted in authoring environment. |
+
+67 CLOSED, 20 PARTIAL; these are issue dispositions, not a native acceptance count. No production-ready claim. See [acceptance criteria](ACCEPTANCE_CRITERIA.md), [upstream traceability](UPSTREAM_TRACEABILITY.md), [API compatibility](API_COMPATIBILITY.md), [security](SECURITY_ADVISORIES.md), and [test evidence](TEST_RESULTS.md). The [Windows acceptance instructions](WINDOWS_ACCEPTANCE.md) describe the runner.

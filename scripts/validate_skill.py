@@ -147,8 +147,8 @@ def check_links(root):
     return errors
 
 
-def validate(root, installed=False):
-    errors = check_metadata(root, installed) + check_links(root) + check_delivery(root)
+def validate(root, installed=False, profile="full"):
+    errors = check_metadata(root, installed) + check_links(root) + check_delivery(root, profile)
     if (root / 'SKILL.md').is_file():
         errors.extend(check_body(markdown_tokens(root / 'SKILL.md')))
     try:
@@ -161,12 +161,14 @@ def validate(root, installed=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--installed", action="store_true", help="Require installed directory name to match metadata")
+    parser.add_argument("--profile", choices=("full", "skill"), default="full",
+                        help="Full source delivery (default) or compact agent distribution")
     args = parser.parse_args()
-    errors = validate(ROOT, installed=args.installed)
+    errors = validate(ROOT, installed=args.installed, profile=args.profile)
     if errors:
         print('\n'.join(errors), file=sys.stderr)
         return 1
-    print('PASS: metadata, skill body, license, delivery, version manifest, API coverage and local links')
+    print(f'PASS: {args.profile} profile — metadata, skill body, license, delivery, version manifest, API coverage and local links')
     return 0
 
 

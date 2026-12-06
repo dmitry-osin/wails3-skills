@@ -2,9 +2,13 @@
 import re
 from manifests import load_versions, version_tuple
 
-# Required delivery files exclude generated assets and bindings; this release includes actual Go locks.
+# Exact source allowlist: generated assets, binaries and local caches are never shipped.
+# Both profiles retain actual Go and npm locks.
 REQUIRED_FILES = (
+    '.gitattributes',
+    '.gitignore',
     '.github/workflows/external-links.yml',
+    '.github/workflows/release.yml',
     '.github/workflows/native-build.yml',
     '.github/workflows/security.yml',
     '.github/workflows/validate.yml',
@@ -13,6 +17,9 @@ REQUIRED_FILES = (
     'README.md',
     'SKILL.md',
     'docs/ACCEPTANCE_CRITERIA.md',
+    'docs/DISTRIBUTIONS.md',
+    'docs/native-readiness.txt',
+    'docs/test-results.txt',
     'docs/AUDIT_STATUS.md',
     'docs/API_COMPATIBILITY.md',
     'docs/TEST_RESULTS.md',
@@ -78,6 +85,7 @@ REQUIRED_FILES = (
     'references/testing.md',
     'references/windows.md',
     'requirements-dev.txt',
+    'scripts/build_release.py',
     'scripts/acceptance.ps1',
     'scripts/acceptance.py',
     'scripts/runtime_types.py',
@@ -86,6 +94,8 @@ REQUIRED_FILES = (
     'scripts/lock_approval.py',
     'scripts/frontend-tools/package.json',
     'scripts/frontend-tools/package-lock.json',
+    'tests/test_distributions.py',
+    'tests/test_ci_tidy.py',
     'tests/test_environment_acceptance.py',
     'tests/test_native_artifact_regressions.py',
     'scripts/check_links.py',
@@ -96,6 +106,7 @@ REQUIRED_FILES = (
     'scripts/verify_examples.py',
     'scripts/verify_versions.py',
     'tests/evaluations/cases.json',
+    'tests/evaluations/README.md',
     'tests/test_acceptance_regressions.py',
     'tests/test_audit_regressions.py',
     'tests/test_eval_cases.py',
@@ -103,6 +114,31 @@ REQUIRED_FILES = (
     'tests/test_validate_skill.py',
     'versions.json',
 )
+# Maintenance-only paths are excluded from the installed skill, not from source.
+# Retain README, technical evidence, all references, and the standalone example.
+MAINTENANCE_FILES = frozenset({
+    'CHANGELOG.md',
+    'docs/native-readiness.txt',
+    'docs/test-results.txt',
+    'scripts/acceptance.ps1',
+    'scripts/acceptance.py',
+    'scripts/build_release.py',
+    'scripts/check_links.py',
+    'scripts/lock_approval.py',
+    'scripts/run_regressions.py',
+    'scripts/upstream_snapshot.py',
+})
+
+
+def delivery_files(profile):
+    if profile == 'full':
+        return REQUIRED_FILES
+    if profile != 'skill':
+        raise ValueError(f'Unknown delivery profile: {profile}')
+    return tuple(name for name in REQUIRED_FILES
+                 if name not in MAINTENANCE_FILES and not name.startswith(('.github/', 'tests/')))
+
+
 REQUIRED_SECTIONS = (
     'Inspect before changing',
     'Establish the toolchain',
@@ -185,8 +221,8 @@ def module_errors(path, expected):
     return errors
 
 
-def check_delivery(root):
-    errors = [f'Missing or empty delivery file: {name}' for name in REQUIRED_FILES
+def check_delivery(root, profile="full"):
+    errors = [f'Missing or empty delivery file: {name}' for name in delivery_files(profile)
               if not (root / name).is_file() or not (root / name).stat().st_size]
     try:
         errors.extend(module_errors(root / 'examples/desktop/go.mod', load_versions(root)))

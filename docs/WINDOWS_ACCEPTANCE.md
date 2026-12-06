@@ -1,5 +1,7 @@
 # Windows acceptance (PowerShell 7+)
 
+This maintenance procedure requires the **full** distribution. The installed skill profile intentionally excludes the acceptance wrapper and its test suite; use the [distribution guide](DISTRIBUTIONS.md) to obtain the full archive.
+
 Run only the bundled example in an extracted working copy (the source folder name may differ from `wails3-stable`); do not point this script at a production project. It is not a native GUI smoke test. The owner’s v1.2.4 Windows run passed all 27 automatic stages (exit 2 for unapproved locks), including the pinned runtime contract suite. See [owner evidence](WINDOWS_NATIVE_EVIDENCE_v1.2.4.md). The changed v1.3.0 requires a fresh run.
 
 ## Prerequisites and policy

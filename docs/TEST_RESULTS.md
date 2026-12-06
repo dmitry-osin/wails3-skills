@@ -1,4 +1,22 @@
-# Local test evidence — v1.3.0
+# Local test evidence — v1.3.1
+
+Authoring environment: Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3. Both previously delivered CI fixes are included (Go 1.26.11, LF dependency locks, native subprocess output capture). The owner reported successful CI compilation after applying those fixes; the final runner logs were not supplied. Native application source and all four dependency locks are unchanged from v1.3.0.
+
+| Check | Result |
+|---|---|
+| Python regression suite | 136 passed, zero skipped (124 prior + 12 distribution tests) |
+| Full and compact profile validation | PASS, including CLI after extraction |
+| Archive membership, byte equality, SHA-256, deterministic rerun, failure on missing/symlink/unsafe paths | PASS |
+| Exclusion of local secrets, generated assets, binaries and development caches | PASS |
+| Installed script import paths and example asset generation from application working directory | PASS |
+| Release Bash syntax and simulated GitHub CLI upload | PASS: new, matching, partial and conflicting assets |
+| Independent Go packages with race detector and vet | PASS |
+| Node unit tests | 14 passed |
+| Independent strict TypeScript | PASS |
+
+No new native Wails build, real GitHub asset upload or live dependency scan was executed in the authoring environment. The local Go version is below the Wails minimum. The new release packaging workflow does not substitute for the existing native/security gates. See [distribution profiles](DISTRIBUTIONS.md) and [audit status](AUDIT_STATUS.md).
+
+## Previous local evidence (v1.3.0)
 
 Authoring environment: Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3, Chromium 144.0.7559.96. The prior owner Windows acceptance and GUI results belong to [v1.2.4](WINDOWS_NATIVE_EVIDENCE_v1.2.4.md), not the changed release.
 
@@ -38,7 +56,7 @@ The local Go toolchain remains below the Wails minimum. No revised native build,
 
 ## Previous local evidence (v1.2.3)
 
-Host Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3. See `test-results.txt`, `native-readiness.txt` and [Windows artifact evidence](NATIVE_ARTIFACT_EVIDENCE.md) for precise evidence.
+Host Linux amd64, Python 3.13.5, Go 1.23.2, Node 22.16.0, TypeScript 5.8.3. See the historical logs `test-results.txt` and `native-readiness.txt` in the full distribution, and [Windows artifact evidence](NATIVE_ARTIFACT_EVIDENCE.md) for precise evidence.
 
 - 115 Python tests passed (20 added regressions); 7 independent Go tests passed with race detector; 9 Node tests passed: 131 unit tests in total. Go vet, independent TypeScript, manifest, YAML and link validation passed.
 - Real owner-generated Wails 3.1.0 debug runtime and bindings reproduced four TS2339 errors in v1.2.2. Emission of upstream declarations from the actual embedded source map and strict application typecheck passed after correction. Two intentional negative type probes were correctly rejected (TS2322 and TS2345). The original bindings were not edited.
