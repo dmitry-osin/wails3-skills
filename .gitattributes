@@ -1,0 +1,5 @@
+# Preserve canonical dependency lock bytes across Windows and Unix checkouts.
+go.mod text eol=lf
+go.sum text eol=lf
+go.work.sum text eol=lf
+package-lock.json text eol=lf

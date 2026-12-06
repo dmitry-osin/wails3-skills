@@ -1,0 +1,13 @@
+version: '3'
+tasks:
+  assets:
+    cmds:
+      - python ../../scripts/verify_examples.py --assets-only
+  bootstrap:
+    cmds:
+      - python ../../scripts/verify_examples.py --bootstrap
+  verify:
+    cmds:
+      - python ../../scripts/verify_examples.py --native
+  build:
+    deps: [verify]

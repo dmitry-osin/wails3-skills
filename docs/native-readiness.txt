@@ -1,0 +1,4 @@
+Frontend tools: v22.16.0; Version 5.8.3
+FAIL: Go version below minimum: go1.23.2
+exit code: 1 (native preflight blocked)
+Native v1.3.0 build and GUI checks not run. Owner v1.2.4 evidence is historical and recorded separately. Runtime tests used original source modules with controlled transport. Chromium palette verification is not WebView2.

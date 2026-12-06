@@ -1,0 +1,251 @@
+{
+  "baseline": "v3.1.0",
+  "entries": [
+    {
+      "api": "application.New",
+      "contract": "application.Options -> *App",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "application.NewService",
+      "contract": "*T -> Service",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "application.NewServiceWithOptions",
+      "contract": "(*T, ServiceOptions) -> Service",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "ServiceOptions.Route",
+      "contract": "string; mounted http.Handler prefix",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "ServiceOptions.MarshalError",
+      "contract": "func(error) []byte",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "App.RegisterService",
+      "contract": "register before Run",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "App.Run",
+      "contract": "returns error",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "WindowManager.NewWithOptions",
+      "contract": "WebviewWindowOptions",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "WindowManager.GetByName",
+      "contract": "(string) -> (Window, bool)",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "EventManager.Emit",
+      "contract": "(string, ...any) -> bool cancellation",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "application.RegisterEvent",
+      "contract": "generic typed registration",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "EventManager.On",
+      "contract": "returns unsubscribe",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "application.InvokeAsync",
+      "contract": "func()",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "application.InvokeSync",
+      "contract": "func()",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "ServiceStartup",
+      "contract": "context.Context, ServiceOptions -> error",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "ServiceShutdown",
+      "contract": "() -> error",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "MenuManager.New",
+      "contract": "() -> *Menu",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "Menu.Add",
+      "contract": "string -> *MenuItem",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "MenuItem.OnClick",
+      "contract": "func(*Context) -> *MenuItem",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "MenuManager.Set",
+      "contract": "*Menu",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "SystemTrayManager.New",
+      "contract": "() -> *SystemTray",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "SystemTray.SetIcon",
+      "contract": "[]byte -> *SystemTray",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "SystemTray.SetMenu",
+      "contract": "*Menu -> *SystemTray",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "WebviewWindow.Show",
+      "contract": "() -> Window",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "SingleInstanceOptions",
+      "contract": "UniqueID; OnSecondInstanceLaunch",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "application.BundledAssetFileServer",
+      "contract": "fs.FS -> http.Handler",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "application.AssetFileServerFS",
+      "contract": "fs.FS -> http.Handler",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "GlobalShortcutManager.Register",
+      "contract": "(string, func()) -> error; OS approval may be deferred",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "WindowEventContext.DropTargetDetails",
+      "contract": "() -> *DropTargetDetails",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "wails3 generate bindings -b",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/internal/flags",
+      "contract": "bundled runtime",
+      "evidence": "documentation; CLI execution not performed"
+    },
+    {
+      "api": "wails3 generate bindings -ts",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/internal/flags",
+      "contract": "TypeScript output",
+      "evidence": "documentation; CLI execution not performed"
+    },
+    {
+      "api": "wails3 generate bindings -d",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/internal/flags",
+      "contract": "output directory",
+      "evidence": "documentation; CLI execution not performed"
+    },
+    {
+      "api": "wails3 generate bindings -names",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/internal/flags",
+      "contract": "names instead of IDs",
+      "evidence": "documentation; CLI execution not performed"
+    },
+    {
+      "api": "WebviewWindowOptions.UseApplicationMenu",
+      "contract": "bool; Windows/Linux opt-in; macOS global menu",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "WebviewWindowOptions.EnableFileDrop",
+      "contract": "bool; opt in for native file drops",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "Menu.AddSubmenu",
+      "contract": "string -> *Menu",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "ClipboardManager.SetText",
+      "contract": "string -> bool",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "ClipboardManager.Text",
+      "contract": "() -> (string, bool)",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "GlobalShortcutManager.Unregister",
+      "contract": "string -> error",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "WindowEventContext.DroppedFiles",
+      "contract": "() -> []string",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    },
+    {
+      "api": "WebviewWindow.OnWindowEvent",
+      "contract": "window event + callback; check handler cleanup in tagged source",
+      "source": "https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application",
+      "evidence": "documentation; compilation not executed"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+/* Keep the example readable independently of the OS/WebView theme. */
+:root {
+    font: 16px system-ui, sans-serif;
+    color-scheme: light;
+    background-color: #ffffff;
+    color: #000000;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #ffffff;
+    color: #000000;
+}
+
+main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; }
+label { display: block; margin: 1rem 0 .4rem; }
+input, button {
+    font: inherit;
+    padding: .6rem;
+    margin: .2rem;
+    color: #000000;
+    background-color: #ffffff;
+    border: 1px solid #767676;
+    border-radius: .25rem;
+}
+button:enabled { cursor: pointer; }
+button:enabled:hover { background-color: #eeeeee; }
+button:disabled { background-color: #e5e5e5; border-style: dashed; opacity: 1; }
+:focus-visible { outline: 2px solid #005fcc; outline-offset: 2px; }
+#status { min-height: 3rem; overflow-wrap: anywhere; }
+#drop-target { border: 1px dashed #767676; padding: .75rem; }

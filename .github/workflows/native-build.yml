@@ -1,0 +1,86 @@
+name: Native compilation and example contracts
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: 'Resolve missing Go locks for review only (not acceptance)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      CGO_ENABLED: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read version manifest
+        id: versions
+        shell: python
+        run: |
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          from manifests import load_versions
+          versions = load_versions(Path('.'))
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              for key in ('go_ci', 'wails', 'node_ci', 'typescript_ci'):
+                  print(f'{key}={versions[key]}', file=output)
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ steps.versions.outputs.go_ci }}
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.versions.outputs.node_ci }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) { throw 'A compatible MinGW gcc is required for race tests' }
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Install pinned TypeScript tools
+        working-directory: scripts/frontend-tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Select local TypeScript
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
+              print('WAILS_SKILL_TSC_JS=' + str(Path('scripts/frontend-tools/node_modules/typescript/bin/tsc').resolve()), file=out)
+      - run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ steps.versions.outputs.wails }}
+      - run: wails3 doctor
+      - if: github.event_name == 'workflow_dispatch' && inputs.bootstrap
+        run: python scripts/verify_examples.py --bootstrap
+      - if: github.event_name != 'workflow_dispatch' || inputs.bootstrap == false
+        run: python scripts/verify_examples.py --native
+      - if: github.event_name == 'workflow_dispatch' && inputs.bootstrap
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-review-${{ matrix.os }}
+          path: |
+            examples/desktop/go.mod
+            examples/desktop/go.sum
+          if-no-files-found: error
+      - if: github.event_name != 'workflow_dispatch' || inputs.bootstrap == false
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            examples/desktop/bin/
+            examples/desktop/go.mod
+            examples/desktop/go.sum
+          if-no-files-found: error

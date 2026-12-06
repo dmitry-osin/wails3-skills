@@ -1,0 +1,306 @@
+v1.3.0 local verification; authoring environment Linux amd64
+$ python scripts/run_regressions.py
+test_block_requirement (test_acceptance_regressions.DeliveryTests.test_block_requirement) ... ok
+test_empty_license (test_acceptance_regressions.DeliveryTests.test_empty_license) ... ok
+test_empty_source (test_acceptance_regressions.DeliveryTests.test_empty_source) ... ok
+test_future_date (test_acceptance_regressions.DeliveryTests.test_future_date) ... ok
+test_headings_only (test_acceptance_regressions.DeliveryTests.test_headings_only) ... ok
+test_license_terms (test_acceptance_regressions.DeliveryTests.test_license_terms) ... ok
+test_local_venv_excluded_from_links (test_acceptance_regressions.DeliveryTests.test_local_venv_excluded_from_links) ... ok
+test_metadata_only (test_acceptance_regressions.DeliveryTests.test_metadata_only) ... ok
+test_missing_main (test_acceptance_regressions.DeliveryTests.test_missing_main) ... ok
+test_old_go_directive (test_acceptance_regressions.DeliveryTests.test_old_go_directive) ... ok
+test_prerelease_example (test_acceptance_regressions.DeliveryTests.test_prerelease_example) ... ok
+test_registry_same_count_wrong_api (test_acceptance_regressions.DeliveryTests.test_registry_same_count_wrong_api) ... ok
+test_registry_truncated (test_acceptance_regressions.DeliveryTests.test_registry_truncated) ... ok
+test_replace (test_acceptance_regressions.DeliveryTests.test_replace) ... ok
+test_debug_production_build_contract (test_acceptance_regressions.ToolchainTests.test_debug_production_build_contract) ... ok
+test_matching_versions (test_acceptance_regressions.ToolchainTests.test_matching_versions) ... Frontend tools: v22.16.0; Version 5.8.3
+ok
+test_prerelease_node (test_acceptance_regressions.ToolchainTests.test_prerelease_node) ... ok
+test_security_matrix_contract (test_acceptance_regressions.ToolchainTests.test_security_matrix_contract) ... ok
+test_wrong_node (test_acceptance_regressions.ToolchainTests.test_wrong_node) ... ok
+test_wrong_typescript (test_acceptance_regressions.ToolchainTests.test_wrong_typescript) ... ok
+test_all_source_types (test_audit_regressions.BuildAndLinkTests.test_all_source_types) ... ok
+test_debug_flags_consistent (test_audit_regressions.BuildAndLinkTests.test_debug_flags_consistent) ... ok
+test_lock_mutation_detectable (test_audit_regressions.BuildAndLinkTests.test_lock_mutation_detectable) ... ok
+test_missing_lock_fails (test_audit_regressions.BuildAndLinkTests.test_missing_lock_fails) ... ok
+test_production_flags_consistent (test_audit_regressions.BuildAndLinkTests.test_production_flags_consistent) ... ok
+test_beta_cannot_hide_behind_runtime (test_audit_regressions.CliTests.test_beta_cannot_hide_behind_runtime) ... ok
+test_replacement_rejected (test_audit_regressions.CliTests.test_replacement_rejected) ... ok
+test_stable_module (test_audit_regressions.CliTests.test_stable_module) ... ok
+test_text_only_rejected (test_audit_regressions.CliTests.test_text_only_rejected) ... ok
+test_wrong_command_rejected (test_audit_regressions.CliTests.test_wrong_command_rejected) ... ok
+test_immutable_commit_tree (test_audit_regressions.InventoryTests.test_immutable_commit_tree) ... ok
+test_license_only_fails (test_audit_regressions.InventoryTests.test_license_only_fails) ... ok
+test_symlink_rejected (test_audit_regressions.InventoryTests.test_symlink_rejected) ... ok
+test_wrong_origin_fails (test_audit_regressions.InventoryTests.test_wrong_origin_fails) ... ok
+test_bad_date (test_audit_regressions.ManifestTests.test_bad_date) ... ok
+test_contradictory_go (test_audit_regressions.ManifestTests.test_contradictory_go) ... ok
+test_duplicate_keys (test_audit_regressions.ManifestTests.test_duplicate_keys) ... ok
+test_invalid_typescript (test_audit_regressions.ManifestTests.test_invalid_typescript) ... ok
+test_missing_go_ci (test_audit_regressions.ManifestTests.test_missing_go_ci) ... ok
+test_missing_go_min (test_audit_regressions.ManifestTests.test_missing_go_min) ... ok
+test_prerelease (test_audit_regressions.ManifestTests.test_prerelease) ... ok
+test_unknown_field (test_audit_regressions.ManifestTests.test_unknown_field) ... ok
+test_duplicate_api (test_audit_regressions.RegistryTests.test_duplicate_api) ... ok
+test_false_evidence (test_audit_regressions.RegistryTests.test_false_evidence) ... ok
+test_invalid_json_reaches_main_validator (test_audit_regressions.RegistryTests.test_invalid_json_reaches_main_validator) ... ok
+test_unpinned_source (test_audit_regressions.RegistryTests.test_unpinned_source) ... ok
+test_valid (test_audit_regressions.RegistryTests.test_valid) ... ok
+test_wrong_baseline (test_audit_regressions.RegistryTests.test_wrong_baseline) ... ok
+test_caller_env_unchanged (test_environment_acceptance.EnvironmentTests.test_caller_env_unchanged) ... ok
+test_ci_pin_does_not_raise_node_minimum (test_environment_acceptance.EnvironmentTests.test_ci_pin_does_not_raise_node_minimum) ... ok
+test_cli_build_identity (test_environment_acceptance.EnvironmentTests.test_cli_build_identity) ... ok
+test_example_does_not_depend_on_python_venv (test_environment_acceptance.EnvironmentTests.test_example_does_not_depend_on_python_venv) ... ok
+test_failure_does_not_stop_independent_stage (test_environment_acceptance.EnvironmentTests.test_failure_does_not_stop_independent_stage) ... ok
+test_freeze_detects_npm_change (test_environment_acceptance.EnvironmentTests.test_freeze_detects_npm_change) ... ok
+test_gcc_existing_library (test_environment_acceptance.EnvironmentTests.test_gcc_existing_library) ... ok
+test_gcc_missing_library (test_environment_acceptance.EnvironmentTests.test_gcc_missing_library) ... ok
+test_gcc_wrong_target (test_environment_acceptance.EnvironmentTests.test_gcc_wrong_target) ... ok
+test_group_failure_preserves_other_checks (test_environment_acceptance.EnvironmentTests.test_group_failure_preserves_other_checks) ... ok
+test_local_typescript_command (test_environment_acceptance.EnvironmentTests.test_local_typescript_command) ... ok
+test_matching_cli_not_reinstalled (test_environment_acceptance.EnvironmentTests.test_matching_cli_not_reinstalled) ... ok
+test_mismatch_cli_isolated (test_environment_acceptance.EnvironmentTests.test_mismatch_cli_isolated) ... ok
+test_no_bootstrap_blocks_missing_locks (test_environment_acceptance.EnvironmentTests.test_no_bootstrap_blocks_missing_locks) ... ok
+test_node_minimum (test_environment_acceptance.EnvironmentTests.test_node_minimum) ... ok
+test_old_node (test_environment_acceptance.EnvironmentTests.test_old_node) ... ok
+test_prerelease_node (test_environment_acceptance.EnvironmentTests.test_prerelease_node) ... ok
+test_provisional_exit (test_environment_acceptance.EnvironmentTests.test_provisional_exit) ... ok
+test_race_env_is_temporary (test_environment_acceptance.EnvironmentTests.test_race_env_is_temporary) ... ok
+test_timeout_blocks (test_environment_acceptance.EnvironmentTests.test_timeout_blocks) ... ok
+test_typescript_local_pin (test_environment_acceptance.EnvironmentTests.test_typescript_local_pin) ... ok
+test_typescript_wrong_version (test_environment_acceptance.EnvironmentTests.test_typescript_wrong_version) ... ok
+test_user_node_version (test_environment_acceptance.EnvironmentTests.test_user_node_version) ... Frontend tools: v26.14.0; Version 5.8.3
+ok
+test_unique_and_complete (test_eval_cases.EvaluationCorpusTests.test_unique_and_complete) ... ok
+test_approval_cannot_bootstrap_missing_locks (test_native_artifact_regressions.NativeArtifactTests.test_approval_cannot_bootstrap_missing_locks) ... ok
+test_approval_persists_for_exact_hashes (test_native_artifact_regressions.NativeArtifactTests.test_approval_persists_for_exact_hashes) ... ok
+test_empty_test_run_rejected (test_native_artifact_regressions.NativeArtifactTests.test_empty_test_run_rejected) ... ok
+test_existing_unapproved_locks_remain_provisional (test_native_artifact_regressions.NativeArtifactTests.test_existing_unapproved_locks_remain_provisional) ... ok
+test_failure_counts_visible (test_native_artifact_regressions.NativeArtifactTests.test_failure_counts_visible) ... ok
+test_malformed_approval_fails_closed (test_native_artifact_regressions.NativeArtifactTests.test_malformed_approval_fails_closed) ... ok
+test_npm_wrapper_is_used_for_all_checks (test_native_artifact_regressions.NativeArtifactTests.test_npm_wrapper_is_used_for_all_checks) ... ok
+test_pyyaml_installs_without_optional_c_extension (test_native_artifact_regressions.NativeArtifactTests.test_pyyaml_installs_without_optional_c_extension) ... ok
+test_skip_counts_visible (test_native_artifact_regressions.NativeArtifactTests.test_skip_counts_visible) ... ok
+test_source_folder_can_have_another_name (test_native_artifact_regressions.NativeArtifactTests.test_source_folder_can_have_another_name) ... ok
+test_strip_ansi_osc (test_native_artifact_regressions.NativeArtifactTests.test_strip_ansi_osc) ... ok
+test_subprocess_capture_and_timeout (test_native_artifact_regressions.NativeArtifactTests.test_subprocess_capture_and_timeout) ... ok
+test_typescript_lock_has_exact_version_and_integrity (test_native_artifact_regressions.NativeArtifactTests.test_typescript_lock_has_exact_version_and_integrity) ... ok
+test_windows_batch_wrapper_quoting (test_native_artifact_regressions.NativeArtifactTests.test_windows_batch_wrapper_quoting) ... ok
+test_declaration_generation_uses_real_source_content (test_native_artifact_regressions.RuntimeSourceMapTests.test_declaration_generation_uses_real_source_content) ... ok
+test_generated_events_module_is_imported (test_native_artifact_regressions.RuntimeSourceMapTests.test_generated_events_module_is_imported) ... ok
+test_missing_required_source_rejected (test_native_artifact_regressions.RuntimeSourceMapTests.test_missing_required_source_rejected) ... ok
+test_missing_source_map_rejected (test_native_artifact_regressions.RuntimeSourceMapTests.test_missing_source_map_rejected) ... ok
+test_strict_application_typecheck_stays_enabled (test_native_artifact_regressions.RuntimeSourceMapTests.test_strict_application_typecheck_stays_enabled) ... ok
+test_traversal_rejected (test_native_artifact_regressions.RuntimeSourceMapTests.test_traversal_rejected) ... ok
+test_asset_copy_preserves_light_theme (test_release_ui.ReleaseUITests.test_asset_copy_preserves_light_theme) ... ok
+test_explicit_light_palette (test_release_ui.ReleaseUITests.test_explicit_light_palette) ... ok
+test_favicon_is_embedded_by_asset_copy (test_runtime_fix.RuntimeFixTests.test_favicon_is_embedded_by_asset_copy) ... ok
+test_integration_compiles_only_runtime_sources (test_runtime_fix.RuntimeFixTests.test_integration_compiles_only_runtime_sources) ... ok
+test_native_integration_failure_prevents_build (test_runtime_fix.RuntimeFixTests.test_native_integration_failure_prevents_build) ... ok
+test_ambiguous_rejected (test_strict_validation.StrictValidationTests.test_ambiguous_rejected) ... ok
+test_bad_anchor (test_strict_validation.StrictValidationTests.test_bad_anchor) ... ok
+test_bad_yaml (test_strict_validation.StrictValidationTests.test_bad_yaml) ... ok
+test_broken_reference_link (test_strict_validation.StrictValidationTests.test_broken_reference_link) ... ok
+test_code_ignored (test_strict_validation.StrictValidationTests.test_code_ignored) ... ok
+test_duplicate_nested (test_strict_validation.StrictValidationTests.test_duplicate_nested) ... ok
+test_duplicate_root (test_strict_validation.StrictValidationTests.test_duplicate_root) ... ok
+test_escape (test_strict_validation.StrictValidationTests.test_escape) ... ok
+test_metadata_scalar (test_strict_validation.StrictValidationTests.test_metadata_scalar) ... ok
+test_missing_version (test_strict_validation.StrictValidationTests.test_missing_version) ... ok
+test_nonmapping (test_strict_validation.StrictValidationTests.test_nonmapping) ... ok
+test_npm_versions (test_strict_validation.StrictValidationTests.test_npm_versions) ... ok
+test_prerelease_rejected (test_strict_validation.StrictValidationTests.test_prerelease_rejected) ... ok
+test_stable_version (test_strict_validation.StrictValidationTests.test_stable_version) ... ok
+test_unknown_key (test_strict_validation.StrictValidationTests.test_unknown_key) ... ok
+test_valid_reference_link (test_strict_validation.StrictValidationTests.test_valid_reference_link) ... ok
+test_version_mismatch (test_strict_validation.StrictValidationTests.test_version_mismatch) ... ok
+test_bad_metadata (test_validate_skill.SkillValidationTests.test_bad_metadata) ... ok
+test_external_link_ignored (test_validate_skill.SkillValidationTests.test_external_link_ignored) ... ok
+test_missing_frontmatter (test_validate_skill.SkillValidationTests.test_missing_frontmatter) ... ok
+test_missing_link (test_validate_skill.SkillValidationTests.test_missing_link) ... ok
+test_missing_skill (test_validate_skill.SkillValidationTests.test_missing_skill) ... ok
+test_package (test_validate_skill.SkillValidationTests.test_package) ... ok
+
+----------------------------------------------------------------------
+Ran 120 tests in 1.924s
+
+OK
+PYTHON_COUNTS: {"errors": 0, "expected_failures": 0, "failures": 0, "passed": 120, "ran": 120, "skipped": 0, "unexpected_successes": 0}
+
+$ python scripts/verify_examples.py
+Frontend tools: v22.16.0; Version 5.8.3
++ go test -count=1 -race ./internal/...
+ok  	_/mnt/data/work130/wails3-stable/examples/desktop/internal/assets	1.013s
+ok  	_/mnt/data/work130/wails3-stable/examples/desktop/internal/desktopconfig	1.009s
+ok  	_/mnt/data/work130/wails3-stable/examples/desktop/internal/report	1.010s
+ok  	_/mnt/data/work130/wails3-stable/examples/desktop/internal/service	1.499s
++ go vet ./internal/...
++ node --test /mnt/data/work130/wails3-stable/examples/desktop/frontend/tests/controller.test.js /mnt/data/work130/wails3-stable/examples/desktop/frontend/tests/view.test.js
+TAP version 13
+# Subtest: late greeting cannot overwrite work
+ok 1 - late greeting cannot overwrite work
+  ---
+  duration_ms: 0.99879
+  type: 'test'
+  ...
+# Subtest: only newest greeting wins
+ok 2 - only newest greeting wins
+  ---
+  duration_ms: 0.136757
+  type: 'test'
+  ...
+# Subtest: duplicate work and foreign progress ignored
+ok 3 - duplicate work and foreign progress ignored
+  ---
+  duration_ms: 0.286463
+  type: 'test'
+  ...
+# Subtest: dispose cancels once and ignores late replies
+ok 4 - dispose cancels once and ignores late replies
+  ---
+  duration_ms: 0.250949
+  type: 'test'
+  ...
+# Subtest: explicit cancellation releases busy state
+ok 5 - explicit cancellation releases busy state
+  ---
+  duration_ms: 0.279263
+  type: 'test'
+  ...
+# Subtest: partial count is cancellation, not successful completion
+ok 6 - partial count is cancellation, not successful completion
+  ---
+  duration_ms: 0.130647
+  type: 'test'
+  ...
+# Subtest: genuine failure remains visible
+ok 7 - genuine failure remains visible
+  ---
+  duration_ms: 0.162876
+  type: 'test'
+  ...
+# Subtest: repeated cancel and stale progress are ignored
+ok 8 - repeated cancel and stale progress are ignored
+  ---
+  duration_ms: 0.154954
+  type: 'test'
+  ...
+# Subtest: early cancel waits for the correct registration acknowledgement
+ok 9 - early cancel waits for the correct registration acknowledgement
+  ---
+  duration_ms: 0.393314
+  type: 'test'
+  ...
+# Subtest: completion without acknowledgement does not strand a queued cancel
+ok 10 - completion without acknowledgement does not strand a queued cancel
+  ---
+  duration_ms: 0.418472
+  type: 'test'
+  ...
+# Subtest: current valid progress
+ok 11 - current valid progress
+  ---
+  duration_ms: 0.629512
+  type: 'test'
+  ...
+# Subtest: old job ignored
+ok 12 - old job ignored
+  ---
+  duration_ms: 0.102806
+  type: 'test'
+  ...
+# Subtest: invalid payload ignored
+ok 13 - invalid payload ignored
+  ---
+  duration_ms: 0.09928
+  type: 'test'
+  ...
+# Subtest: error displayed as text
+ok 14 - error displayed as text
+  ---
+  duration_ms: 0.917256
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 58.491576
++ tsc --project frontend/tsconfig.local.json
+
+$ go test -count=1 -race -json ./internal/... (GOPATH mode, CGO=1)
+14 top-level tests and 12 subtests passed; no failures.
+
+$ original owner runtime source-map extraction, declaration emission, runtime integration and strict TypeScript (disposable frontend tree)
+TAP version 13
+# Subtest: old Go cancellation error reproduces CancelledRejectionError
+ok 1 - old Go cancellation error reproduces CancelledRejectionError
+  ---
+  duration_ms: 40.168093
+  type: 'test'
+  ...
+# Subtest: real runtime early cancellation, repeated cancel and late successful response
+ok 2 - real runtime early cancellation, repeated cancel and late successful response
+  ---
+  duration_ms: 4.257925
+  type: 'test'
+  ...
+# Subtest: real runtime cancellation during progress followed by a new job
+ok 3 - real runtime cancellation during progress followed by a new job
+  ---
+  duration_ms: 0.931798
+  type: 'test'
+  ...
+# Subtest: real runtime disposal requests cancellation once and ignores late replies
+ok 4 - real runtime disposal requests cancellation once and ignores late replies
+  ---
+  duration_ms: 1.211471
+  type: 'test'
+  ...
+# Subtest: real runtime genuine rejection remains visible
+ok 5 - real runtime genuine rejection remains visible
+  ---
+  duration_ms: 0.650543
+  type: 'test'
+  ...
+# Subtest: real runtime completed call is not cancelled retroactively
+ok 6 - real runtime completed call is not cancelled retroactively
+  ---
+  duration_ms: 0.558805
+  type: 'test'
+  ...
+# Subtest: real runtime completion and cancellation in same turn do not leak rejection
+ok 7 - real runtime completion and cancellation in same turn do not leak rejection
+  ---
+  duration_ms: 0.833189
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103.467111
+PASS: strict TypeScript using actual owner-generated debug bindings and upstream declarations
+
+$ Chromium computed-style check (actual HTML/CSS; JS entry excluded, preferred color scheme and viewport varied)
+Chromium 144.0.7559.96
+PASS: light (760, 540) explicit colors, disabled state, focus, no horizontal overflow
+PASS: light (560, 460) explicit colors, disabled state, focus, no horizontal overflow
+PASS: dark (760, 540) explicit colors, disabled state, focus, no horizontal overflow
+PASS: dark (560, 460) explicit colors, disabled state, focus, no horizontal overflow
+
+$ python scripts/validate_skill.py
+PASS: metadata, skill body, license, delivery, version manifest, API coverage and local links
+
+$ python scripts/validate_skill.py --installed
+PASS: metadata, skill body, license, delivery, version manifest, API coverage and local links

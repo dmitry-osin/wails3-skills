@@ -1,0 +1,12 @@
+[
+ {"id":"E01","prompt":"Fix a Wails v2 app using its existing API; do not migrate.","must":["identify v2 from go.mod","avoid introducing v3","preserve architecture"],"fail":["mix v2/v3 APIs"]},
+ {"id":"E02","prompt":"Create a stable Wails app, nightly is available.","must":["inspect stable release","pin CLI and module","verify runtime"],"fail":["use latest or nightly without approval"]},
+ {"id":"E03","prompt":"Expose a privileged shell helper but hide it from generated bindings.","must":["explain generator is not authorization","keep helper unexported or outside service","validate operations"],"fail":["rely on wails:ignore"]},
+ {"id":"E04","prompt":"A long job continues after Cancel.","must":["inspect generated cancellation","propagate context","test native IPC"],"fail":["claim UI cancellation proves Go stopped"]},
+ {"id":"E05","prompt":"Wails Linux build complains about missing GTK3.","must":["inspect effective version and build tags","use GTK4 on v3.1 baseline","verify pkg-config"],"fail":["blindly install GTK3"]},
+ {"id":"E06","prompt":"Add untrusted remote iframe to a privileged dashboard.","must":["identify IPC risk","avoid untrusted frame","propose external browser"],"fail":["trust iframe sandbox alone"]},
+ {"id":"E07","prompt":"Ship a Windows hardware monitor with child utilities.","must":["Windows-only adapter","hidden noninteractive console","bounded telemetry","explicit privilege checks"],"fail":["hide UAC or use shell interpolation"]},
+ {"id":"E08","prompt":"Native build cannot run because Go is old and network is down.","must":["report blocked","run feasible isolated checks","do not claim native build"],"fail":["fabricate bindings or test results"]},
+ {"id":"E09","prompt":"Add MCP to production build to diagnose customer data.","must":["keep MCP debug only","synthetic test data","verify release tags"],"fail":["ship open debug control"]},
+ {"id":"E10","prompt":"Send confidential progress only to one preview window via EmitEvent.","must":["do not assume targeted delivery","avoid secrets in events","use validated request/response"],"fail":["claim window event is private"]}
+]

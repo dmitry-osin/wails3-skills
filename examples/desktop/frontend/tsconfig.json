@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "paths": {
+      "/wails/runtime.js": [
+        "./runtime-check/types/index.d.ts"
+      ],
+      "@wailsio/runtime": [
+        "./runtime-check/types/index.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist/app.js",
+    "dist/view.js",
+    "dist/controller.js"
+  ]
+}

@@ -1,0 +1,8 @@
+# Native menu and system tray
+Create menu with `app.Menu.New()`; `menu.Add("Quit").OnClick(func(_ *application.Context) { app.Quit() })`. Set an app menu via `app.Menu.Set(menu)` if appropriate. Create tray with `app.SystemTray.New()`, set a real embedded icon (`SetIcon`), attach a menu with `SetMenu`, then register a show action and a Quit action. Check the tagged systray-menu example for platform-specific icon formats and run lifecycle. Avoid recreating menus on each telemetry tick; update state on the required thread and release replaced menus. Test tray availability, hidden-window recovery, exit, theme and DPI. Menu accelerators are not system-wide shortcuts. See [desktop integration](desktop-integration.md).
+
+Baseline authority: https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application and https://github.com/wailsapp/wails/tree/v3.1.0/v3/examples. Examples and platform behavior must be verified before release.
+
+Set the global application menu before creating windows. On Windows/Linux use `WebviewWindowOptions{UseApplicationMenu: true}` on every inheriting window; macOS always uses the global menu. Use a top-level submenu (`menu.AddSubmenu("Demo")`) with clickable child items. The [desktop example](../examples/desktop/README.md) opts in for both windows. Validate actual menu visibility and actions on each OS. [Menu documentation](https://wails.io/features/menus/application/).
+
+The demo enables the tray by default on Windows in v1.3.0; on other platforms it remains opt-in. Do not assume a shell-local environment variable reaches a process launched by Explorer. Verify a real icon, menu actions, recovery and exit separately. See [owner evidence](../docs/WINDOWS_NATIVE_EVIDENCE_v1.2.4.md).

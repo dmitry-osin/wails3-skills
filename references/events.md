@@ -1,0 +1,6 @@
+# Events and delivery semantics
+Register typed event payloads once in init via `application.RegisterEvent[T]`; use one payload matching the type. `app.Event.Emit` returns true for cancellation, not success; mismatched payloads cancel and report an error. Subscribers must release their unsubscribe functions. Subscribe before launching a job; include job IDs and monotonically increasing sequence numbers, ignore stale messages and obtain a fresh snapshot after reconnect. Do not use events as durable delivery or request/response transport. Do not assume `window.EmitEvent` delivers only to that window. Test two windows, listener disposal, wrong payload, cancellation and repeated subscriptions. Use throttled UI rendering for telemetry and handle dropped data explicitly. Use actual generated event types when available; do not fabricate runtime names.
+
+Baseline authority: https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0/pkg/application and https://github.com/wailsapp/wails/tree/v3.1.0/v3/examples. Examples and platform behavior must be verified before release.
+
+For generated v3.1.0 browser bindings, import the generated events index module (actual path and names depend on the generation result) to load data-creation registration and event type augmentation, not only raw event-name strings. Keep the generated files untouched.

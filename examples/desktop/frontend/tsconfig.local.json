@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext"
+  },
+  "files": [
+    "src/view.js",
+    "src/controller.js"
+  ]
+}

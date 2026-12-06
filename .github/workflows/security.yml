@@ -1,0 +1,75 @@
+name: Dependency security gate
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  common:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read Node version
+        id: versions
+        shell: python
+        run: |
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          from manifests import load_versions
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              print('node=' + load_versions(Path('.'))['node_ci'], file=output)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.versions.outputs.node }}
+      - run: python -m pip install pip-audit==2.10.1
+      - run: python -m pip_audit --strict -r requirements-dev.txt
+      - working-directory: examples/desktop/frontend
+        run: npm audit --audit-level=low
+      - working-directory: scripts/frontend-tools
+        run: npm audit --audit-level=low
+  go-scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read Go version
+        id: versions
+        shell: python
+        run: |
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          from manifests import load_versions
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              print('go=' + load_versions(Path('.'))['go_ci'], file=output)
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ steps.versions.outputs.go }}
+          cache: false
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+      - name: Scan native Go dependencies in both configurations
+        shell: bash
+        working-directory: examples/desktop
+        env:
+          GOFLAGS: -mod=readonly
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+          CGO_ENABLED: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
+        run: |
+          test -s go.sum
+          go mod tidy -diff
+          govulncheck ./...
+          govulncheck -tags production ./...
+          git diff --exit-code -- go.mod go.sum
